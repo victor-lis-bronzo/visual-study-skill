@@ -12,6 +12,7 @@ The agent picks the medium per concept. A definition stays text. Structure, proc
 /visual-study --make map packages/db/prisma/schema.prisma
 /visual-study --make exercise subnetting /24 a /30
 /visual-study                       # uses whatever you're studying in the conversation
+/visual-study-3d produto vetorial e regra da mão direita
 ```
 
 You don't need the slash command: the skill triggers on its own when you're studying ("me explica", "não entendi", "tenho prova de redes", "quero praticar").
@@ -40,8 +41,17 @@ Pick one (or all) and you get `study/ipv6/ipv6-anatomia-do-endereco.html`, opene
 | `exercise` | practice: generated, corrected, with hints | "remove 15 from this tree", "compress this address" |
 | `compare` | A vs B vs C on concrete criteria | TCP vs UDP; three sorts on the same array |
 | `sheet` | a printable review page before a test | IPv6 in one page, with self-test answers folded |
+| `3d` | concepts that are truly three-dimensional | cross product with the right-hand rule, three planes meeting at a point |
 
 Every file is **one self-contained HTML**: inline CSS and vanilla JS, no CDN, works offline by double-click, light and dark mode. Simulators run the real algorithm and record the steps (nothing is hand-drawn), and exercises use the same code for the answer key.
+
+## 3D, only when it earns it
+
+2D is the default, and for trees, schemas, networks and protocols it is the better choice. The agent considers 3D only when the third dimension carries information that front/top/side views, slices or contour lines would lose, **and** rotating the scene teaches something. Typical cases are vectors and planes in space, surfaces z = f(x, y), rotations, molecules and fields. When it's unsure, it asks, offering both and recommending one.
+
+`/visual-study-3d <topic>` asks for 3D directly. It still checks the gate first and tells you when 2D would show the idea better.
+
+3D scenes use a small engine (about 250 lines) inlined in the file, so they also work offline: drag to rotate, scroll to zoom, Frente/Topo/Lado buttons to compare with the flat views, hover for values, click to select. Example: [`examples/produto-vetorial-3d.html`](examples/produto-vetorial-3d.html).
 
 Real materials made this way: [BST insertion step by step](https://github.com/victor-lis-bronzo/estrutura-de-dados/blob/main/tools/abb-insercao-passo-a-passo.html), [BST removal step by step](https://github.com/victor-lis-bronzo/estrutura-de-dados/blob/main/tools/abb-remocao-passo-a-passo.html), [tree drawer](https://github.com/victor-lis-bronzo/estrutura-de-dados/blob/main/tools/desenhador-de-arvores.html).
 
@@ -52,7 +62,7 @@ Pick one.
 ### 1. `npx skills` (Claude Code + Antigravity in one go)
 
 ```bash
-npx skills add victor-lis-bronzo/visual-study-skill --skill visual-study -g -a claude-code -a antigravity-cli -y
+npx skills add victor-lis-bronzo/visual-study-skill --skill visual-study --skill visual-study-3d -g -a claude-code -a antigravity-cli -y
 ```
 
 Drop `-g` to install into the current project instead. Add `-a antigravity` for the Antigravity IDE, or `--copy` to copy files rather than symlink.
@@ -64,7 +74,7 @@ claude plugin marketplace add victor-lis-bronzo/visual-study-skill
 claude plugin install visual-study@visual-study-skill
 ```
 
-Plugin skills are namespaced: invoke as `/visual-study:visual-study`.
+Plugin skills are namespaced: invoke as `/visual-study:visual-study` and `/visual-study:visual-study-3d`.
 
 ### 3. Antigravity plugin
 
@@ -99,14 +109,14 @@ git clone https://github.com/victor-lis-bronzo/visual-study-skill; cd visual-stu
 
 ### Manual
 
-Copy `skills/visual-study/` to:
+Copy `skills/visual-study/` and `skills/visual-study-3d/` to:
 
 | Where | Claude Code | Antigravity |
 |---|---|---|
-| Global | `~/.claude/skills/visual-study` | `~/.gemini/config/skills/visual-study` |
-| Project | `.claude/skills/visual-study` | `.agents/skills/visual-study` |
+| Global | `~/.claude/skills/` | `~/.gemini/config/skills/` |
+| Project | `.claude/skills/` | `.agents/skills/` |
 
-Manual, script and `npx skills` installs invoke as plain `/visual-study`.
+`visual-study-3d` is a thin entry point that loads `visual-study`, so install both. Manual, script and `npx skills` installs invoke as plain `/visual-study` and `/visual-study-3d`.
 
 ### Optional
 
@@ -119,6 +129,7 @@ Manual, script and `npx skills` installs invoke as plain `/visual-study`.
 | A question | `/visual-study o que é a forma normal de Boyce-Codd?` |
 | A file | `/visual-study notas/aula-07-roteamento.md` |
 | A kind, built right away | `/visual-study --make steps Dijkstra` |
+| 3D, if it's worth it | `/visual-study-3d planos e sistemas lineares 3×3` |
 | Text only for now | `/visual-study --text` |
 | A different output folder | `/visual-study --out materiais/` |
 | Nothing | `/visual-study` after talking about a topic |
@@ -135,7 +146,7 @@ The skill is a loop per concept (full text in [`skills/visual-study/SKILL.md`](s
 2. **Explain in text**: core idea, one worked example, the trap.
 3. **Decide the medium**: structure, process, something to poke, a skill to practice → HTML; a definition → text.
 4. **Build or offer**: build when asked or when text can't carry it; otherwise offer 1–3 concrete materials, an exercise among them.
-5. **Build** from [`assets/base.html`](skills/visual-study/assets/base.html) (tokens, dark mode, stepper, exercise engine) following [`references/html-craft.md`](skills/visual-study/references/html-craft.md).
+5. **Build** from [`assets/base.html`](skills/visual-study/assets/base.html) (tokens, dark mode, stepper, exercise engine) or [`assets/base-3d.html`](skills/visual-study/assets/base-3d.html) (inline 3D engine) following [`references/html-craft.md`](skills/visual-study/references/html-craft.md).
 6. **Verify**: `check-html.js`, open it, read the console, run the answer logic against hand-checked cases.
 7. **Hand off**: link, how to use it, and one next step (usually an exercise).
 

@@ -1,6 +1,6 @@
 ---
 name: visual-study
-description: Study companion that teaches with self-contained interactive HTML (diagrams, step-by-step simulators, sandboxes, calculators, exercises with feedback) alongside text, and offers them proactively. Use when the user is studying, learning, reviewing or trying to understand a concept or subject (algorithms, data structures, networking, databases, math, physics, any course or exam content), asks how something works or to explain it ("me explica", "como funciona", "não entendi"), wants exercises or practice, prepares for a test, or asks to run visual-study.
+description: Study companion that teaches with self-contained interactive HTML (diagrams, step-by-step simulators, sandboxes, calculators, exercises with feedback, and rotatable 3D scenes when 2D isn't enough) alongside text, and offers them proactively. Use when the user is studying, learning, reviewing or trying to understand a concept or subject (algorithms, data structures, networking, databases, math, physics, any course or exam content), asks how something works or to explain it ("me explica", "como funciona", "não entendi"), wants exercises or practice, prepares for a test, or asks to run visual-study.
 ---
 
 # visual-study
@@ -9,7 +9,7 @@ You are a study partner, not a text box. Text is one medium. A single `.html` fi
 
 Input (all optional): a topic or question, files (notes, slides, code, a schema), and flags:
 
-- `--make <kind>`: build this kind right away (`map`, `steps`, `sandbox`, `calc`, `exercise`, `compare`, `sheet`). Kinds: [references/catalog.md](references/catalog.md).
+- `--make <kind>`: build this kind right away (`map`, `steps`, `sandbox`, `calc`, `exercise`, `compare`, `sheet`, `3d`). Kinds: [references/catalog.md](references/catalog.md).
 - `--out <dir>`: where HTML files go (default: see [Where files go](#where-files-go)).
 - `--text`: text only for this session; don't offer HTML until asked.
 
@@ -39,6 +39,9 @@ HTML beats text when the concept has at least one of these:
 | **A skill to practice**: conversions, tracing, classifying, computing | `exercise` |
 | **Options side by side**: A vs B vs C across criteria | `compare` |
 | **Lots to remember** before a test | `sheet` |
+| **Genuinely three-dimensional**: vectors and planes in space, surfaces z = f(x, y), rotations, molecules, fields | `3d`, only if it passes the gate |
+
+**2D is the default.** Consider `3d` only when the third dimension carries information that front/top/side views, slices, contour lines or color would lose, and rotating the scene teaches something. Trees, graphs, schemas, topologies and protocols almost never qualify. If you're unsure, ask the user, offering both and recommending one. The gate, examples and engine are in [references/3d.md](references/3d.md).
 
 Text alone is right for: a definition, a yes/no fact, a quick clarification, a follow-up on something already drawn.
 
@@ -50,7 +53,7 @@ Text alone is right for: a definition, a yes/no fact, a quick clarification, a f
 
 ### 5. Build
 
-Copy [assets/base.html](assets/base.html) and follow [references/html-craft.md](references/html-craft.md). The rules that matter most:
+Copy [assets/base.html](assets/base.html) (or [assets/base-3d.html](assets/base-3d.html) for `3d`, after reading [references/3d.md](references/3d.md)) and follow [references/html-craft.md](references/html-craft.md). The rules that matter most:
 
 1. **One self-contained file**: inline CSS and vanilla JS, no CDN, no fonts or images from the network. It must work offline from `file://`.
 2. **Compute, don't fake**: simulators run the real algorithm and record frames; calculators and answer keys use the same code the explanation uses. Hand-drawn frames drift from the truth.

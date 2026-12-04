@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Install the visual-study skill by copying (or symlinking) it into agent skill folders.
+# Install the visual-study and visual-study-3d skills by copying (or symlinking) it into agent skill folders.
 # Usage: scripts/install.sh [--claude] [--agy] [--project <dir>] [--link] [--uninstall]
 # With no target flag, installs globally for both Claude Code and Antigravity.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../skills" && pwd)"
-NAMES=("visual-study")
+NAMES=("visual-study" "visual-study-3d")
 CLAUDE=0; AGY=0; LINK=0; UNINSTALL=0; PROJECT=""
 
 while [ $# -gt 0 ]; do
