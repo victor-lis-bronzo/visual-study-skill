@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<!--
+  visual-study base skeleton. Copy it, rename it, then:
+  1. set lang, <title>, <h1> and the one-line rule in .sub;
+  2. keep the tokens and components you use, delete the rest (and their CSS);
+  3. replace every [[...]] placeholder. No [[ may remain in the final file.
+  Self-contained: no external scripts, styles, fonts or images.
+-->
+<html lang="[[pt-BR]]">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[[Title of the material]]</title>
+<style>
+:root{
+  --bg:#ffffff; --surface:#f6f5f1; --text:#1f1f1d; --text2:#5f5e5a; --muted:#888780; --line:#d6d4cc; --lineStrong:#b4b2a9;
+  --accent:#2f6fb5; --accentF:#e4eef9;
+  --amberF:#faeeda; --amberS:#ba7517; --amberT:#633806;
+  --greenF:#eaf3de; --greenS:#3b6d11; --greenT:#27500a;
+  --redF:#fbe7e7;   --redS:#a32d2d;   --redT:#6b1d1d;
+  --violetF:#efe8fa; --violetS:#6b46c1; --violetT:#3d2775;
+  --radius:8px; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1c1c1a; --surface:#262624; --text:#e8e6dc; --text2:#b4b2a9; --muted:#8a887f; --line:#3a3a37; --lineStrong:#5f5e5a;
+  --accent:#6aa7e8; --accentF:#1d3047;
+  --amberF:#633806; --amberS:#ef9f27; --amberT:#faeeda;
+  --greenF:#27500a; --greenS:#97c459; --greenT:#eaf3de;
+  --redF:#5a1f1f;   --redS:#f09595;   --redT:#fbe7e7;
+  --violetF:#3d2775; --violetS:#b69cf0; --violetT:#efe8fa;
+}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 48px;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto}
+h1{font-size:21px;font-weight:600;margin:0 0 4px}
+h2{font-size:16px;font-weight:600;margin:28px 0 8px}
+.sub{color:var(--text2);margin:0 0 16px}
+code,.mono{font-family:var(--mono);font-size:.92em}
+svg{width:100%;height:auto;display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{background:transparent;color:var(--text);border:1px solid var(--lineStrong);border-radius:var(--radius);padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+button:hover{background:var(--surface)} button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+input,select{background:transparent;color:var(--text);border:1px solid var(--lineStrong);border-radius:var(--radius);padding:7px 10px;font:inherit;font-size:14px}
+input{flex:1;min-width:180px}
+.err{color:var(--redS);font-size:13px;min-height:18px;margin:4px 0}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--text2);margin:6px 0 10px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block;vertical-align:-1px;margin-right:6px}
+/* tabs: use when one file holds "explore" + "practice" */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 12px;color:var(--text2)}
+.tabs button[aria-selected="true"]{border-bottom-color:var(--accent);color:var(--text);font-weight:600}
+[hidden]{display:none!important}
+/* stepper */
+.msg{min-height:3em;margin:8px 0}
+.count{font-size:13px;color:var(--muted)}
+/* exercise */
+.q{font-weight:600;margin:0 0 8px}
+.fb{margin:8px 0 0;padding:8px 12px;border-radius:var(--radius)}
+.fb.ok{background:var(--greenF);color:var(--greenT)} .fb.no{background:var(--redF);color:var(--redT)} .fb.hint{background:var(--amberF);color:var(--amberT)}
+.score{font-size:13px;color:var(--text2)}
+footer{margin-top:32px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>[[Title of the material]]</h1>
+<p class="sub">[[The rule or idea in one or two plain sentences.]]</p>
+
+<div class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="explore">[[Explorar]]</button>
+  <button role="tab" aria-selected="false" data-tab="practice">[[Praticar]]</button>
+</div>
+
+<!-- ============ EXPLORE: stepper over precomputed frames ============ -->
+<section id="tab-explore">
+  <div class="row">
+    <input id="inp" value="[[example input]]" aria-label="[[input label]]">
+    <button id="apply">[[Aplicar]]</button>
+  </div>
+  <div class="err" id="err"></div>
+  <svg id="view" viewBox="0 0 720 320" role="img"><title>[[what the figure shows]]</title></svg>
+  <div class="legend">
+    <span><i style="background:var(--amberF);border:1px solid var(--amberS)"></i>[[now]]</span>
+    <span><i style="background:var(--greenF);border:1px solid var(--greenS)"></i>[[done]]</span>
+  </div>
+  <div class="row">
+    <button id="first" aria-label="[[início]]">⏮</button>
+    <button id="prev">← [[Anterior]]</button>
+    <button id="next" class="primary">[[Próximo]] →</button>
+    <span class="count" id="count"></span>
+  </div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</section>
+
+<!-- ============ PRACTICE: generated exercises with feedback ============ -->
+<section id="tab-practice" hidden>
+  <div class="card">
+    <p class="q" id="q"></p>
+    <div class="row">
+      <input id="ans" aria-label="[[sua resposta]]" autocomplete="off">
+      <button id="check" class="primary">[[Conferir]]</button>
+      <button id="hint">[[Dica]]</button>
+      <button id="show">[[Ver solução]]</button>
+      <button id="new">[[Novo]]</button>
+    </div>
+    <div id="fb" class="fb" hidden aria-live="polite"></div>
+  </div>
+  <p class="score" id="score"></p>
+</section>
+
+<footer>[[Source / what this simplifies, if anything.]] · ← → [[navegam os passos]] · Enter [[confere]]</footer>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+/* ---------- tabs ---------- */
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll("main > section").forEach((s) => (s.hidden = s.id !== "tab-" + b.dataset.tab));
+}));
+
+/* ---------- EXPLORE ----------
+   simulate(input) runs the REAL algorithm and records one frame per meaningful step.
+   render(frame) only draws a frame. Never hand-write the frames. */
+let frames = [], idx = 0;
+
+function parse(text) {
+  // [[validate the user's input; throw Error("message in the user's language") when invalid]]
+  return text.split(/[\s,;]+/).filter(Boolean);
+}
+function simulate(data) {
+  const out = [];
+  // [[run the algorithm on data; after each meaningful step push a snapshot:]]
+  // out.push({ state: structuredClone(state), focus: ..., msg: "Compare 12 com 15: 12 < 15, vai para a esquerda." });
+  out.push({ msg: "[[first step]]" });
+  return out;
+}
+function render() {
+  const f = frames[idx], v = $("view");
+  v.replaceChildren(svgEl("title", {}, "[[what the figure shows]]"));
+  // [[draw f.state into v with svgEl(...); highlight f.focus]]
+  $("msg").textContent = f.msg;
+  $("count").textContent = `[[Passo]] ${idx + 1} / ${frames.length}`;
+  $("prev").disabled = $("first").disabled = idx === 0;
+  $("next").disabled = idx === frames.length - 1;
+}
+function apply() {
+  try { frames = simulate(parse($("inp").value)); idx = 0; $("err").textContent = ""; render(); }
+  catch (e) { $("err").textContent = e.message; }
+}
+$("apply").onclick = apply;
+$("inp").onkeydown = (e) => { if (e.key === "Enter") apply(); };
+$("next").onclick = () => { if (idx < frames.length - 1) { idx++; render(); } };
+$("prev").onclick = () => { if (idx > 0) { idx--; render(); } };
+$("first").onclick = () => { idx = 0; render(); };
+document.addEventListener("keydown", (e) => {
+  if ($("tab-explore").hidden || e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") $("next").click();
+  if (e.key === "ArrowLeft") $("prev").click();
+});
+
+/* ---------- PRACTICE ----------
+   make() returns a NEW random exercise each call, computed by the same code as EXPLORE
+   where possible, so the answer key cannot drift from the explanation. */
+let cur = null, hintsUsed = 0;
+const score = { right: 0, total: 0 };
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+function make() {
+  // [[generate one exercise]]
+  return {
+    question: "[[question]]",
+    answer: "[[canonical answer]]",
+    normalize: (s) => s.trim().toLowerCase(),          // [[accept equivalent spellings]]
+    hints: ["[[nudge toward the rule]]", "[[nudge toward the first step]]"],
+    explain: "[[full worked solution, step by step]]",
+    mistakes: [],                                       // [{ test: (s) => bool, msg: "why this common wrong answer is wrong" }]
+  };
+}
+function newExercise() {
+  cur = make(); hintsUsed = 0;
+  $("q").textContent = cur.question; $("ans").value = ""; $("fb").hidden = true; $("ans").focus();
+}
+function feedback(kind, html) { const fb = $("fb"); fb.className = "fb " + kind; fb.innerHTML = html; fb.hidden = false; }
+function check() {
+  const given = $("ans").value;
+  if (!given.trim()) return;
+  const ok = cur.normalize(given) === cur.normalize(cur.answer);
+  score.total++; if (ok) score.right++;
+  const known = !ok && cur.mistakes.find((m) => m.test(given));
+  feedback(ok ? "ok" : "no", ok ? "[[Certo!]] " + esc(cur.explain)
+    : (known ? esc(known.msg) : "[[Ainda não.]]") + " [[Tente de novo ou peça uma dica.]]");
+  $("score").textContent = `[[Acertos]]: ${score.right} / ${score.total}`;
+}
+$("check").onclick = check;
+$("ans").onkeydown = (e) => { if (e.key === "Enter") check(); };
+$("hint").onclick = () => feedback("hint", esc(cur.hints[Math.min(hintsUsed++, cur.hints.length - 1)]));
+$("show").onclick = () => feedback("hint", "[[Resposta]]: <code>" + esc(cur.answer) + "</code><br>" + esc(cur.explain));
+$("new").onclick = newExercise;
+
+apply();
+newExercise();
+</script>
+</body>
+</html>

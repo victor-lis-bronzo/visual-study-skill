@@ -1,0 +1,12 @@
+{
+  "name": "visual-study-skill",
+  "description": "A study skill that teaches with interactive HTML, not only text.",
+  "owner": { "name": "victor-lis-bronzo" },
+  "plugins": [
+    {
+      "name": "visual-study",
+      "source": "./",
+      "description": "Study companion: explains in text, then builds or offers self-contained interactive HTML (diagrams, step-by-step simulators, exercises with feedback)."
+    }
+  ]
+}
