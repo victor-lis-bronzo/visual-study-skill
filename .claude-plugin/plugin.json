@@ -1,0 +1,10 @@
+{
+  "name": "visual-study",
+  "version": "0.1.0",
+  "description": "Study companion: explains in text, then builds or offers self-contained interactive HTML (diagrams, step-by-step simulators, exercises with feedback).",
+  "author": { "name": "victor-lis-bronzo" },
+  "homepage": "https://github.com/victor-lis-bronzo/visual-study-skill",
+  "repository": "https://github.com/victor-lis-bronzo/visual-study-skill",
+  "license": "MIT",
+  "keywords": ["study", "learning", "html", "interactive", "exercises", "skill"]
+}

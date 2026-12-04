@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPv6: anatomia do endereço</title>
+<style>
+:root{
+  --bg:#ffffff; --surface:#f6f5f1; --text:#1f1f1d; --text2:#5f5e5a; --muted:#888780; --line:#d6d4cc; --lineStrong:#b4b2a9;
+  --accent:#2f6fb5; --accentF:#e4eef9;
+  --amberF:#faeeda; --amberS:#ba7517; --amberT:#633806;
+  --greenF:#eaf3de; --greenS:#3b6d11; --greenT:#27500a;
+  --redF:#fbe7e7;   --redS:#a32d2d;   --redT:#6b1d1d;
+  --violetF:#efe8fa; --violetS:#6b46c1; --violetT:#3d2775;
+  --c0:#2f6fb5; --c1:#ba7517; --c2:#3b6d11; --c3:#6b46c1; --c4:#a32d2d; --c5:#0f7c80; --c6:#b0417a; --c7:#5f5e5a;
+  --radius:8px; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1c1c1a; --surface:#262624; --text:#e8e6dc; --text2:#b4b2a9; --muted:#8a887f; --line:#3a3a37; --lineStrong:#5f5e5a;
+  --accent:#6aa7e8; --accentF:#1d3047;
+  --amberF:#633806; --amberS:#ef9f27; --amberT:#faeeda;
+  --greenF:#27500a; --greenS:#97c459; --greenT:#eaf3de;
+  --redF:#5a1f1f;   --redS:#f09595;   --redT:#fbe7e7;
+  --violetF:#3d2775; --violetS:#b69cf0; --violetT:#efe8fa;
+  --c0:#6aa7e8; --c1:#ef9f27; --c2:#97c459; --c3:#b69cf0; --c4:#f09595; --c5:#5cc8c8; --c6:#e88bbd; --c7:#b4b2a9;
+}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 48px;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto}
+h1{font-size:21px;font-weight:600;margin:0 0 4px}
+h2{font-size:16px;font-weight:600;margin:20px 0 8px}
+.sub{color:var(--text2);margin:0 0 16px}
+code,.mono{font-family:var(--mono);font-size:.92em}
+svg{width:100%;height:auto;display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{background:transparent;color:var(--text);border:1px solid var(--lineStrong);border-radius:var(--radius);padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+button:hover{background:var(--surface)} button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.small{padding:4px 9px;font-size:13px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select{background:transparent;color:var(--text);border:1px solid var(--lineStrong);border-radius:var(--radius);padding:7px 10px;font:inherit;font-size:14px}
+select option{background:var(--bg);color:var(--text)}
+input{flex:1;min-width:180px}
+input[type=range]{padding:0;border:0;min-width:140px;accent-color:var(--accent)}
+.err{color:var(--redS);font-size:13px;min-height:18px;margin:4px 0}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--text2);margin:6px 0 10px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block;vertical-align:-1px;margin-right:6px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px;flex-wrap:wrap}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 12px;color:var(--text2)}
+.tabs button[aria-selected="true"]{border-bottom-color:var(--accent);color:var(--text);font-weight:600}
+[hidden]{display:none!important}
+/* anatomia */
+.groups{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:4px 0 10px}
+@media (max-width:560px){.groups{grid-template-columns:repeat(4,1fr)}}
+.gbox{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-top:5px solid var(--gc);background:var(--surface)}
+.gbox span{font-size:17px;font-weight:600;font-family:var(--mono)}
+.gbox small{font-size:11px;color:var(--text2)}
+.gbox[aria-pressed="true"]{background:var(--amberF);border-color:var(--amberS);border-top-color:var(--gc);box-shadow:0 0 0 2px var(--amberS)}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:5px 14px;margin:0}
+.kv dt{color:var(--text2);font-size:13px;padding-top:1px}
+.kv dd{margin:0;word-break:break-all}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--violetF);color:var(--violetT);font-size:13px;font-weight:600;margin-right:6px}
+.note{font-size:13px;color:var(--text2)}
+.b-net{fill:var(--accentF);stroke:var(--line)} .b-iid{fill:var(--greenF);stroke:var(--line)}
+.b-net.sel,.b-iid.sel{fill:var(--amberF)}
+.bar-net{fill:var(--accentF);stroke:var(--accent)} .bar-iid{fill:var(--greenF);stroke:var(--greenS)}
+.bt{fill:var(--text);font-family:var(--mono)}
+.lab{fill:var(--text2);font-size:11px;font-family:system-ui,sans-serif}
+.selbox{fill:none;stroke:var(--amberS);stroke-width:2.5}
+.cut{stroke:var(--redS);stroke-width:3}
+.cutlab{fill:var(--redS);font-size:11px;font-weight:600;font-family:system-ui,sans-serif}
+/* stepper */
+.msg{min-height:3em;margin:8px 0}
+.count{font-size:13px;color:var(--muted)}
+.k-n{fill:var(--surface);stroke:var(--lineStrong)} .k-ch{fill:var(--amberF);stroke:var(--amberS)}
+.k-run{fill:var(--violetF);stroke:var(--violetS)} .k-pick,.k-dc{fill:var(--greenF);stroke:var(--greenS)}
+.k-drop{fill:var(--surface);stroke:var(--lineStrong);stroke-dasharray:4 3}
+.focus{stroke-width:3}
+.cell{fill:var(--text);font:600 18px var(--mono)}
+.line{fill:var(--text);font:17px var(--mono)}
+/* exercise */
+.q{font-weight:600;margin:0 0 6px}
+.qaddr{font:600 18px var(--mono);margin:0 0 10px;word-break:break-all}
+.fb{margin:10px 0 0;padding:8px 12px;border-radius:var(--radius)}
+.fb ul,.fb ol{margin:4px 0;padding-left:20px}
+.fb.ok{background:var(--greenF);color:var(--greenT)} .fb.no{background:var(--redF);color:var(--redT)} .fb.hint{background:var(--amberF);color:var(--amberT)}
+.score{font-size:13px;color:var(--text2)}
+footer{margin-top:32px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>IPv6: anatomia do endereço</h1>
+<p class="sub">Um endereço IPv6 tem 128 bits, escritos como 8 grupos de 4 dígitos hexadecimais (16 bits cada). O <code>/prefixo</code> diz quantos bits iniciais identificam a rede; o resto identifica a interface. Para encurtar: tire zeros à esquerda e troque a maior sequência de grupos 0 por <code>::</code>.</p>
+
+<div class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="anat">Anatomia</button>
+  <button role="tab" aria-selected="false" data-tab="steps">Compressão passo a passo</button>
+  <button role="tab" aria-selected="false" data-tab="practice">Praticar</button>
+</div>
+
+<!-- ============ ANATOMIA ============ -->
+<section id="tab-anat">
+  <div class="row">
+    <input id="a-inp" value="2001:db8:85a3::8a2e:370:7334/64" aria-label="Endereço IPv6, opcionalmente com /prefixo" spellcheck="false" autocomplete="off">
+    <button id="a-apply" class="primary">Analisar</button>
+  </div>
+  <div class="err" id="a-err" role="alert"></div>
+
+  <h2>Forma expandida: 8 grupos × 16 bits</h2>
+  <div class="groups" id="a-groups" aria-label="Os 8 grupos; clique em um para destacar seus bits"></div>
+  <p class="note">Clique (ou Enter) em um grupo para destacar seus 16 bits abaixo.</p>
+
+  <h2>Os 128 bits</h2>
+  <div class="row">
+    <label for="a-plen">Comprimento do prefixo:</label>
+    <input type="range" id="a-plen" min="0" max="128" step="1" value="64">
+    <output id="a-plenv" for="a-plen" class="mono">/64</output>
+  </div>
+  <svg id="a-strip" viewBox="0 0 720 240" role="img" aria-labelledby="a-strip-title"><title id="a-strip-title">Os 128 bits do endereço divididos em prefixo e identificador de interface</title></svg>
+  <div class="legend">
+    <span><i style="background:var(--accentF);border:1px solid var(--accent)"></i>prefixo (rede)</span>
+    <span><i style="background:var(--greenF);border:1px solid var(--greenS)"></i>identificador de interface</span>
+    <span><i style="background:var(--amberF);border:1px solid var(--amberS)"></i>grupo selecionado</span>
+    <span><i style="background:var(--redS)"></i>fronteira do prefixo</span>
+  </div>
+
+  <div class="card"><dl class="kv" id="a-info"></dl></div>
+</section>
+
+<!-- ============ COMPRESSÃO PASSO A PASSO ============ -->
+<section id="tab-steps" hidden>
+  <div class="row">
+    <input id="s-inp" value="2001:0DB8:0000:0000:0001:0000:0000:0001" aria-label="Endereço IPv6 para comprimir" spellcheck="false" autocomplete="off">
+    <button id="s-apply" class="primary">Aplicar</button>
+  </div>
+  <div class="row" style="margin-top:6px">
+    <span class="note">Exemplos:</span>
+    <button class="small" data-ex="2001:0db8:0000:0000:0000:ff00:0042:8329">um bloco</button>
+    <button class="small" data-ex="2001:0DB8:0000:0000:0001:0000:0000:0001">empate</button>
+    <button class="small" data-ex="2001:0db8:0000:0001:0000:0000:0000:0001">mais curto primeiro</button>
+    <button class="small" data-ex="2001:0db8:0000:0001:0001:0001:0001:0001">só um zero</button>
+    <button class="small" data-ex="fe80:0000:0000:0000:0000:0000:0000:0000">no fim</button>
+  </div>
+  <div class="err" id="s-err" role="alert"></div>
+  <svg id="s-view" viewBox="0 0 720 140" role="img" aria-labelledby="s-view-title"><title id="s-view-title">Grupos do endereço no passo atual da compressão</title></svg>
+  <div class="legend">
+    <span><i style="background:var(--amberF);border:1px solid var(--amberS)"></i>mudou neste passo</span>
+    <span><i style="background:var(--violetF);border:1px solid var(--violetS)"></i>sequência de zeros</span>
+    <span><i style="background:var(--greenF);border:1px solid var(--greenS)"></i>escolhida / virou ::</span>
+    <span><i style="border:1px dashed var(--lineStrong)"></i>zeros que ficam escritos</span>
+  </div>
+  <div class="row">
+    <button id="s-first" aria-label="Voltar ao início">⏮</button>
+    <button id="s-prev">← Anterior</button>
+    <button id="s-next" class="primary">Próximo →</button>
+    <span class="count" id="s-count"></span>
+  </div>
+  <p class="msg" id="s-msg" aria-live="polite"></p>
+</section>
+
+<!-- ============ PRATICAR ============ -->
+<section id="tab-practice" hidden>
+  <div class="row" style="margin-bottom:10px">
+    <label for="mode">Modo:</label>
+    <select id="mode">
+      <option value="compress">a) Comprimir (forma canônica)</option>
+      <option value="expand">b) Expandir</option>
+      <option value="type">c) Qual é o tipo?</option>
+      <option value="eui">d) EUI-64 a partir do MAC</option>
+    </select>
+  </div>
+  <div class="card">
+    <p class="q" id="q"></p>
+    <p class="qaddr" id="qaddr"></p>
+    <div class="row" id="textRow">
+      <input id="ans" aria-label="Sua resposta" autocomplete="off" spellcheck="false">
+      <button id="check" class="primary">Conferir</button>
+    </div>
+    <div class="row" id="typeRow" hidden role="group" aria-label="Escolha o tipo"></div>
+    <div class="row" style="margin-top:8px">
+      <button id="hint">Dica</button>
+      <button id="show">Ver solução</button>
+      <button id="new">Novo</button>
+    </div>
+    <div id="fb" class="fb" hidden aria-live="polite"></div>
+  </div>
+  <p class="score" id="score">Acertos: 0 de 0</p>
+</section>
+
+<footer>Baseado na RFC 4291 (arquitetura e formas de texto), RFC 5952 (forma canônica), RFC 4193 (ULA), RFC 3849 e RFC 9637 (documentação) e RFC 7346 (escopos multicast). Simplificações: identificadores de zona (<code>%eth0</code>) não são aceitos; o EUI-64 é mostrado por ser clássico em provas, mas hoje os sistemas preferem IDs aleatórios/estáveis (RFC 7217/8064). · ← → navegam os passos · Enter confere</footer>
+</main>
+
+<script>
+"use strict";
+/* ==CORE-START== (lógica pura, sem DOM: testável em node) */
+let rand = Math.random;
+const rnd = (a, b) => a + Math.floor(rand() * (b - a + 1));
+const pick = (arr) => arr[rnd(0, arr.length - 1)];
+const hex = (n) => n.toString(16);
+const pad4 = (n) => n.toString(16).padStart(4, "0");
+const bin16 = (n) => n.toString(2).padStart(16, "0").replace(/(....)(?=.)/g, "$1 ");
+const bin8 = (n) => n.toString(2).padStart(8, "0").replace(/(....)(?=.)/g, "$1 ");
+const sameGroups = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+const rangeTxt = (r) => (r.len === 1 ? `grupo ${r.start + 1}` : `grupos ${r.start + 1}–${r.start + r.len}`);
+
+function parseIPv4(s) {
+  const parts = s.split(".");
+  if (parts.length !== 4) throw new Error(`IPv4 embutido inválido “${s}”: são necessários 4 números separados por ponto.`);
+  const o = parts.map((p) => {
+    if (!/^\d{1,3}$/.test(p)) throw new Error(`IPv4 embutido inválido “${s}”: “${p}” não é um número decimal de 1 a 3 dígitos.`);
+    if (p.length > 1 && p[0] === "0") throw new Error(`IPv4 embutido inválido “${s}”: “${p}” tem zero à esquerda (ambíguo); escreva ${Number(p)}.`);
+    const n = Number(p);
+    if (n > 255) throw new Error(`IPv4 embutido inválido “${s}”: ${n} passa de 255.`);
+    return n;
+  });
+  return [(o[0] << 8) | o[1], (o[2] << 8) | o[3]];
+}
+
+/* Retorna { groups: 8 inteiros, raw: texto original de cada grupo (null se veio do :: ou do IPv4),
+   prefix: número|null, dc: {start,len}|null (o que o "::" representou), ipv4: bool } */
+function parseIPv6(input) {
+  let s = String(input).trim();
+  if (!s) throw new Error("Digite um endereço IPv6.");
+  let prefix = null;
+  const slash = s.indexOf("/");
+  if (slash >= 0) {
+    const p = s.slice(slash + 1).trim();
+    s = s.slice(0, slash).trim();
+    if (p.includes("/")) throw new Error("Há mais de uma barra “/”: use um único comprimento de prefixo, ex.: /64.");
+    if (!/^\d{1,3}$/.test(p) || Number(p) > 128) throw new Error(`Prefixo inválido “/${p}”: use um número inteiro de 0 a 128.`);
+    prefix = Number(p);
+    if (!s) throw new Error("Falta o endereço antes do “/”.");
+  }
+  if (s.includes("%")) throw new Error("Identificador de zona (ex.: %eth0) não é suportado aqui; apague a parte a partir do “%”.");
+  const bad = s.match(/[^0-9a-fA-F:.]/);
+  if (bad) throw new Error(`Caractere inválido “${bad[0]}” na posição ${bad.index + 1}. Use só 0–9, a–f, “:” (e “.” apenas num IPv4 no final).`);
+  if (s.includes(":::")) throw new Error("“:::” não existe: o atalho é exatamente dois sinais de dois-pontos, “::”.");
+  const dcCount = s.split("::").length - 1;
+  if (dcCount > 1) throw new Error(`O “::” aparece ${dcCount} vezes, mas só pode aparecer UMA vez: com dois, não dá para saber quantos grupos de zeros cada um representa.`);
+  if (s === ":" || /^:[^:]/.test(s)) throw new Error("O endereço não pode começar com um só “:”. Use “::” ou comece com um grupo.");
+  if (/[^:]:$/.test(s)) throw new Error("O endereço não pode terminar com um só “:”. Use “::” ou termine com um grupo.");
+  let head = s, tail = null;
+  if (dcCount === 1) { const i = s.indexOf("::"); head = s.slice(0, i); tail = s.slice(i + 2); }
+  const split = (str) => (str === "" ? [] : str.split(":"));
+  const hp = split(head), tp = tail == null ? [] : split(tail);
+  const tok = (t, isLast) => {
+    if (t.includes(".")) {
+      if (!isLast) throw new Error(`O IPv4 embutido “${t}” só pode aparecer no final do endereço (ex.: ::ffff:192.0.2.1).`);
+      return parseIPv4(t).map((v) => ({ v, raw: null }));
+    }
+    if (t.length > 4) throw new Error(`O grupo “${t}” tem ${t.length} dígitos hexadecimais; o máximo é 4 (cada grupo tem 16 bits).`);
+    return [{ v: parseInt(t, 16), raw: t }];
+  };
+  const H = [], T = [];
+  hp.forEach((t, i) => H.push(...tok(t, tail == null && i === hp.length - 1)));
+  tp.forEach((t, i) => T.push(...tok(t, i === tp.length - 1)));
+  const ipv4 = s.includes(".");
+  const n = H.length + T.length, v4 = ipv4 ? " (o IPv4 conta como 2)" : "";
+  if (tail == null && n !== 8) throw new Error(`Há ${n} grupos${v4}, mas sem “::” são necessários exatamente 8.`);
+  if (tail != null && n > 7) throw new Error(`Há ${n} grupos escritos${v4} além do “::”, que vale pelo menos 1 grupo: o total passaria de 8.`);
+  const fill = tail == null ? 0 : 8 - n;
+  const cells = H.concat(Array.from({ length: fill }, () => ({ v: 0, raw: null })), T);
+  return { groups: cells.map((c) => c.v), raw: cells.map((c) => c.raw), prefix, dc: tail == null ? null : { start: H.length, len: fill }, ipv4 };
+}
+
+function findZeroRuns(g) {
+  const runs = [];
+  for (let i = 0; i < g.length; ) {
+    if (g[i] !== 0) { i++; continue; }
+    const s = i;
+    while (i < g.length && g[i] === 0) i++;
+    runs.push({ start: s, len: i - s });
+  }
+  return runs;
+}
+/* RFC 5952 §4.2: a maior sequência com 2+ grupos; empate → a primeira (mais à esquerda). */
+function pickRun(runs) {
+  let best = null;
+  for (const r of runs) if (r.len >= 2 && (!best || r.len > best.len)) best = r;
+  return best;
+}
+function compressGroups(g) {
+  const t = g.map(hex), b = pickRun(findZeroRuns(g));
+  if (!b) return t.join(":");
+  return t.slice(0, b.start).join(":") + "::" + t.slice(b.start + b.len).join(":");
+}
+const expandGroups = (g) => g.map(pad4).join(":");
+const compress = (text) => compressGroups(parseIPv6(text).groups);
+const expand = (text) => expandGroups(parseIPv6(text).groups);
+const isMapped = (g) => g.slice(0, 5).every((v) => v === 0) && g[5] === 0xffff;
+const dotted = (a, b) => [a >> 8, a & 255, b >> 8, b & 255].join(".");
+const mixedMapped = (g) => "::ffff:" + dotted(g[6], g[7]);
+function maskGroups(g, n, hostPart) {
+  return g.map((v, i) => {
+    const bits = Math.max(0, Math.min(16, n - 16 * i));
+    const m = bits === 0 ? 0 : (0xffff << (16 - bits)) & 0xffff;
+    return hostPart ? v & ~m & 0xffff : v & m;
+  });
+}
+
+const TYPES = {
+  unspecified: { label: "Não especificado", rule: "::/128 — os 128 bits valem 0" },
+  loopback: { label: "Loopback", rule: "::1/128 — 127 bits 0 e o último bit 1" },
+  mapped: { label: "IPv4-mapeado", rule: "::ffff:0:0/96 — 80 bits 0, depois 16 bits 1, e os 32 bits finais são um IPv4" },
+  linklocal: { label: "Link-local", rule: "fe80::/10 — primeiros 10 bits 1111 1110 10 (1º grupo de fe80 a febf)" },
+  ula: { label: "Unique local (ULA)", rule: "fc00::/7 — primeiros 7 bits 1111 110 (1º grupo de fc00 a fdff)" },
+  multicast: { label: "Multicast", rule: "ff00::/8 — primeiro byte ff (1111 1111)" },
+  doc: { label: "Documentação", rule: "2001:db8::/32 (e o recente 3fff::/20) — reservado para exemplos" },
+  global: { label: "Global unicast", rule: "2000::/3 — primeiros 3 bits 001 (1º grupo de 2000 a 3fff)" },
+  other: { label: "Outro / reservado", rule: "nenhum dos blocos acima" },
+};
+const TYPE_KEYS = ["unspecified", "loopback", "mapped", "linklocal", "ula", "multicast", "doc", "global"];
+const MC_SCOPE = { 0: "reservado", 1: "interface-local (não sai da interface)", 2: "link-local (só o enlace local)", 3: "realm-local", 4: "admin-local", 5: "site-local", 8: "organization-local", 0xe: "global (toda a Internet)", 0xf: "reservado" };
+
+function classify(g) {
+  const zeros = (a, b) => g.slice(a, b).every((v) => v === 0);
+  const r = (key, desc) => ({ key, label: TYPES[key].label, rule: TYPES[key].rule, desc });
+  if (zeros(0, 8)) return r("unspecified", "Significa “nenhum endereço”: usado como origem por quem ainda não tem endereço (ex.: durante o DAD). Nunca é destino.");
+  if (zeros(0, 7) && g[7] === 1) return r("loopback", "É o próprio host (como 127.0.0.1 no IPv4): pacotes para ele nunca saem da máquina.");
+  if (isMapped(g)) return r("mapped", `Representa o IPv4 ${dotted(g[6], g[7])} dentro do IPv6 (sockets dual-stack). A RFC 5952 recomenda escrevê-lo como ${mixedMapped(g)}.`);
+  if ((g[0] & 0xffc0) === 0xfe80) return r("linklocal", "Vale só no enlace local e não é roteado. Toda interface IPv6 tem um; é usado pelo NDP e pelos roteadores.");
+  if ((g[0] & 0xfe00) === 0xfc00) return r("ula", "Endereço privado (parecido com 10.0.0.0/8): roteável dentro da organização, mas não na Internet. " +
+    ((g[0] & 0x0100) ? "8º bit (L) = 1 → bloco fd00::/8, com 40 bits de ID global aleatórios." : "8º bit (L) = 0 → bloco fc00::/8, ainda sem uso definido."));
+  if ((g[0] & 0xff00) === 0xff00) {
+    const flags = (g[0] >> 4) & 0xf, scope = g[0] & 0xf;
+    let d = `Entregue a todas as interfaces do grupo. 4º dígito = escopo ${hex(scope)} → ${MC_SCOPE[scope] || "não atribuído"}; 3º dígito = flags ${hex(flags)} (${flags & 1 ? "T=1: grupo temporário" : "T=0: grupo permanente, definido pela IANA"}).`;
+    if (sameGroups(g, [0xff02, 0, 0, 0, 0, 0, 0, 1])) d += " ff02::1 = todos os nós do enlace.";
+    else if (sameGroups(g, [0xff02, 0, 0, 0, 0, 0, 0, 2])) d += " ff02::2 = todos os roteadores do enlace.";
+    else if (g[0] === 0xff02 && zeros(1, 5) && g[5] === 1 && (g[6] & 0xff00) === 0xff00) d += " ff02::1:ff00:0/104 = endereço solicited-node (usado na descoberta de vizinhos).";
+    return r("multicast", d);
+  }
+  if (g[0] === 0x2001 && g[1] === 0x0db8) return r("doc", "Bloco 2001:db8::/32 (RFC 3849): reservado para livros, manuais e exemplos. Nunca deve aparecer na Internet.");
+  if (g[0] === 0x3fff && (g[1] & 0xf000) === 0) return r("doc", "Bloco 3fff::/20 (RFC 9637): segundo bloco reservado para documentação e exemplos.");
+  if ((g[0] & 0xe000) === 0x2000) return r("global", "Endereço público, roteável na Internet (como um IPv4 público). É desse bloco que a IANA distribui endereços hoje.");
+  if ((g[0] & 0xffc0) === 0xfec0) return r("other", "fec0::/10 era o antigo “site-local”, descontinuado pela RFC 3879.");
+  return r("other", "Fora dos blocos mais comuns: reservado pela IETF ou ainda não atribuído.");
+}
+
+/* Quadros do passo a passo, gerados pelo algoritmo real. */
+function compressionFrames(p) {
+  const g = p.groups, F = [];
+  const lab = (i) => `g${i + 1}`;
+  const cellsOf = (toks, kindAt) => toks.map((t, i) => ({ t, k: kindAt(i), lab: lab(i) }));
+  const exp = g.map((v, i) => (p.raw[i] != null ? p.raw[i].padStart(4, "0") : pad4(v)));
+  F.push({ step: 0, cells: cellsOf(exp, () => "n"), line: exp.join(":"),
+    msg: "Ponto de partida: a forma expandida, com 8 grupos de 4 dígitos hexadecimais (8 × 16 = 128 bits). Agora vamos encurtá-la pelas regras da RFC 5952." });
+  const str = exp.map((t) => t.replace(/^0+(?=.)/, ""));
+  const changed = exp.map((t, i) => t !== str[i]);
+  const list = exp.map((t, i) => (changed[i] ? `${t} → ${str[i]}` : null)).filter(Boolean);
+  let m1 = "Passo 1 — tirar os zeros à esquerda de cada grupo: " + (list.length ? list.join(", ") + "." : "nenhum grupo tinha zeros à esquerda.");
+  if (g.some((v) => v === 0)) m1 += " Um grupo só de zeros vira “0” (nunca fica vazio).";
+  const trail = str.filter((t) => /[^0]0+$/.test(t));
+  if (trail.length) m1 += ` Zeros à DIREITA ficam: ${[...new Set(trail)].map((t) => `“${t}”`).join(", ")} não muda.`;
+  F.push({ step: 1, cells: cellsOf(str, (i) => (changed[i] ? "ch" : "n")), line: str.join(":"), msg: m1 });
+  const runs = findZeroRuns(g);
+  const inRun = (i, r) => i >= r.start && i < r.start + r.len;
+  if (!runs.length) F.push({ step: 2, cells: cellsOf(str, () => "n"), line: str.join(":"), msg: "Passo 2 — procurar grupos 0 seguidos: não há nenhum grupo 0." });
+  runs.forEach((r, j) => F.push({
+    step: 2,
+    cells: cellsOf(str, (i) => (runs.slice(0, j + 1).some((x) => inRun(i, x)) ? "run" : "n")).map((c, i) => (inRun(i, r) ? { ...c, focus: true } : c)),
+    line: str.join(":"),
+    msg: `Passo 2 — procurar grupos 0 seguidos. Sequência ${j + 1} de ${runs.length}: ${rangeTxt(r)} (${r.len} grupo${r.len > 1 ? "s" : ""} 0).` +
+      (r.len === 1 ? " Um grupo 0 sozinho não pode virar “::” (a RFC 5952 proíbe)." : ""),
+  }));
+  const best = pickRun(runs);
+  if (runs.length) {
+    let m3;
+    if (!best) m3 = "Passo 3 — escolher a sequência mais longa: todas têm só 1 grupo. Como “::” nunca substitui um único grupo, nada será abreviado.";
+    else {
+      const ties = runs.filter((r) => r.len === best.len);
+      m3 = ties.length > 1
+        ? `Passo 3 — empate! Há ${ties.length} sequências com ${best.len} grupos 0 (${ties.map(rangeTxt).join(" e ")}). Desempate da RFC 5952: usa-se a primeira, a mais à esquerda → ${rangeTxt(best)}.`
+        : `Passo 3 — escolher a sequência mais longa: ${rangeTxt(best)}, com ${best.len} grupos 0.`;
+      const others = runs.filter((r) => r !== best);
+      if (others.length) m3 += ` A${others.length > 1 ? "s" : ""} outra${others.length > 1 ? "s" : ""} (${others.map(rangeTxt).join(", ")}) continua${others.length > 1 ? "m" : ""} escrita${others.length > 1 ? "s" : ""} com “0”.`;
+    }
+    F.push({ step: 3, cells: cellsOf(str, (i) => (best && inRun(i, best) ? "pick" : runs.some((r) => inRun(i, r)) ? "drop" : "n")), line: str.join(":"), msg: m3 });
+  }
+  let cells4, line4, m4;
+  if (best) {
+    const before = str.slice(0, best.start), after = str.slice(best.start + best.len);
+    cells4 = [...before.map((t, i) => ({ t, k: "n", lab: lab(i) })),
+      { t: "::", k: "dc", lab: `g${best.start + 1}–g${best.start + best.len}` },
+      ...after.map((t, i) => ({ t, k: "n", lab: lab(best.start + best.len + i) }))];
+    line4 = before.join(":") + "::" + after.join(":");
+    m4 = `Passo 4 — trocar os ${best.len} grupos 0 por “::”. ` +
+      (before.length === 0 ? "A sequência está no início, então o texto começa com “::”. " : "") +
+      (after.length === 0 ? "A sequência está no fim, então o texto termina com “::”. " : "") +
+      `Quem lê sabe reconstruir: 8 − ${8 - best.len} grupos escritos = ${best.len} grupos de zeros.`;
+  } else {
+    cells4 = cellsOf(str, () => "n"); line4 = str.join(":");
+    m4 = "Passo 4 — não há sequência de 2 ou mais grupos 0, então o “::” não é usado: ficam os 8 grupos.";
+  }
+  F.push({ step: 4, cells: cells4, line: line4, msg: m4 });
+  const final = compressGroups(g), hadUpper = /[A-F]/.test(line4), pre = p.prefix != null ? "/" + p.prefix : "";
+  F.push({
+    step: 5, final: true,
+    cells: cells4.map((c) => ({ ...c, t: c.t.toLowerCase(), k: hadUpper && /[A-F]/.test(c.t) ? "ch" : c.k })),
+    line: final + pre,
+    msg: (hadUpper ? "Passo 5 — letras em minúsculas (A–F → a–f), como exige a RFC 5952. " : "Passo 5 — as letras já estão em minúsculas, como exige a RFC 5952. ") +
+      `Forma canônica: ${final}${pre}` + (pre ? " (o /prefixo é só copiado)." : "."),
+  });
+  return F;
+}
+
+/* Por que um texto que vale o mesmo endereço não é a forma canônica? */
+function canonicalIssues(text, p) {
+  const out = [], s = String(text).trim();
+  if (p.ipv4) out.push("usa a notação IPv4 com pontos; aqui a forma canônica pedida é só hexadecimal");
+  if (/[A-F]/.test(s)) out.push("tem letras maiúsculas; a RFC 5952 exige minúsculas");
+  const lead = [...new Set(p.raw.filter((r) => r && r.length > 1 && r[0] === "0"))];
+  if (lead.length) out.push(`mantém zeros à esquerda (${lead.map((r) => `“${r}” → “${hex(parseInt(r, 16))}”`).join(", ")})`);
+  const runs = findZeroRuns(p.groups), best = pickRun(runs);
+  if (p.dc && p.dc.len === 1) out.push("usa “::” no lugar de um único grupo 0; nesse caso a RFC 5952 manda escrever “0”");
+  if (best && (!p.dc || p.dc.len === 1)) out.push(`não abreviou ${rangeTxt(best)} (${best.len} grupos 0 seguidos), que deveria${best.len > 1 ? "m" : ""} virar “::”`);
+  if (best && p.dc && p.dc.len >= 2 && !(p.dc.start === best.start && p.dc.len === best.len)) {
+    const r = runs.find((x) => p.dc.start >= x.start && p.dc.start < x.start + x.len);
+    if (r.start === best.start) out.push(`o “::” cobriu só ${p.dc.len} dos ${r.len} grupos 0 dessa sequência; ele precisa engolir a sequência inteira (não pode sobrar “0” ao lado do “::”)`);
+    else if (r.len < best.len) out.push(`o “::” foi usado numa sequência menor (${rangeTxt(r)}, ${r.len} grupos), mas existe uma mais longa (${rangeTxt(best)}, ${best.len} grupos): o “::” vai na mais longa`);
+    else out.push(`empate: ${rangeTxt(r)} e ${rangeTxt(best)} têm ${r.len} grupos 0 cada; a RFC 5952 manda usar o “::” na primeira, a mais à esquerda`);
+  }
+  if (!out.length) out.push("o texto difere da forma canônica; compare caractere a caractere");
+  return out;
+}
+/* Erros comuns ao copiar grupos */
+const trailingDrops = (want, got) => want.map((_, i) => i).filter((i) => got[i] !== want[i] && /0$/.test(hex(want[i])) && want[i] !== 0 && hex(want[i]).replace(/0+$/, "") === hex(got[i]));
+const rightPadded = (want, got) => want.map((_, i) => i).filter((i) => got[i] !== want[i] && hex(want[i]).length < 4 && hex(want[i]).padEnd(4, "0") === pad4(got[i]));
+
+/* EUI-64 modificado */
+function parseMAC(s) {
+  const t = String(s).trim();
+  let h;
+  if (/^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(t)) h = t.replace(/[:-]/g, "");
+  else if (/^[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}$/i.test(t)) h = t.replace(/\./g, "");
+  else if (/^[0-9a-f]{12}$/i.test(t)) h = t;
+  else throw new Error("MAC inválido: use 6 bytes em hexadecimal, ex.: 00:1a:2b:3c:4d:5e.");
+  return h.match(/../g).map((b) => parseInt(b, 16));
+}
+function eui64Groups(mac, xor = 0x02) {
+  const b = parseMAC(mac), x = [b[0] ^ xor, b[1], b[2], 0xff, 0xfe, b[3], b[4], b[5]];
+  return [0, 2, 4, 6].map((i) => (x[i] << 8) | x[i + 1]);
+}
+const eui64 = (mac) => eui64Groups(mac).map(hex).join(":");
+function parseIID(s) {
+  const t = String(s).trim();
+  if (!t) throw new Error("Digite o Interface ID.");
+  if (t.includes("::") || t.split(":").length > 4) return { groups: parseIPv6(t).groups.slice(4), full: true };
+  const parts = t.split(":");
+  if (parts.length !== 4) throw new Error(`O Interface ID tem 64 bits = 4 grupos de até 4 dígitos hex separados por “:”; você escreveu ${parts.length}.`);
+  for (const x of parts) if (!/^[0-9a-f]{1,4}$/i.test(x)) throw new Error(`Grupo inválido “${x}”: use de 1 a 4 dígitos hexadecimais.`);
+  return { groups: parts.map((x) => parseInt(x, 16)), full: false };
+}
+
+/* Geradores de exercícios */
+function randGroup() {
+  const r = rand();
+  if (r < 0.22) return rnd(1, 0xff);                 // 1–2 dígitos: zeros à esquerda na forma expandida
+  if (r < 0.40) return rnd(0x100, 0xfff);            // 3 dígitos
+  if (r < 0.55) return rnd(1, 0xff) << 8;            // ex.: 0100, 8a00
+  if (r < 0.72) return rnd(0x101, 0xfff) << 4;       // ex.: 85a0: armadilha dos zeros à direita
+  return rnd(0x1000, 0xffff);
+}
+function zeroMask(kind) {
+  const m = Array(8).fill(false), set = (s, l) => { for (let i = s; i < s + l; i++) m[i] = true; };
+  if (kind === "single") { const l = rnd(2, 5); set(rnd(0, 8 - l), l); }
+  else if (kind === "tie") { const l = rnd(2, 3), s1 = rnd(0, 8 - (2 * l + 1)); set(s1, l); set(rnd(s1 + l + 1, 8 - l), l); }
+  else if (kind === "shortFirst") { const a = 2, b = rnd(3, 5), s1 = rnd(0, 8 - (a + b + 1)); set(s1, a); set(rnd(s1 + a + 1, 8 - b), b); }
+  else if (kind === "longFirst") { const a = rnd(3, 5), b = 2, s1 = rnd(0, 8 - (a + b + 1)); set(s1, a); set(rnd(s1 + a + 1, 8 - b), b); }
+  else if (kind === "isolated") { const p1 = rnd(1, 5); m[p1] = true; if (rand() < 0.6) m[rnd(p1 + 2, 7)] = true; }
+  else { const l = rnd(3, 7); if (rand() < 0.5) set(8 - l, l); else set(0, Math.min(l, 6)); } // "edge"
+  return m;
+}
+const MASK_KINDS = [ ["single", 28], ["tie", 25], ["shortFirst", 18], ["longFirst", 10], ["isolated", 9], ["edge", 10]];
+function weighted(list) { let x = rnd(1, list.reduce((a, [, w]) => a + w, 0)); for (const [k, w] of list) if ((x -= w) <= 0) return k; return list[0][0]; }
+function groupsFromMask(m) {
+  const g = m.map((z) => (z ? 0 : randGroup()));
+  if (!m[0]) g[0] = pick([0x2001, 0x2001, 0x2001, 0xfe80, 0xfd00 | rnd(0, 0xff), 0x2804, 0x2a02, 0x2600 | rnd(0, 0xff), 0xff02]);
+  if (!m[1] && g[0] === 0x2001 && rand() < 0.6) g[1] = 0x0db8;
+  return g;
+}
+function genCompressCase(kind) {
+  kind = kind || weighted(MASK_KINDS);
+  const g = groupsFromMask(zeroMask(kind));
+  let shown = expandGroups(g);
+  if (rand() < 0.3) shown = shown.toUpperCase();
+  return { kind, groups: g, shown, answer: compressGroups(g) };
+}
+function genExpandCase() {
+  const g = groupsFromMask(zeroMask(weighted([ ["single", 40], ["edge", 25], ["tie", 15], ["shortFirst", 10], ["isolated", 10]])));
+  return { groups: g, shown: compressGroups(g), answer: expandGroups(g) };
+}
+function genTypeCase(key) {
+  key = key || pick(TYPE_KEYS);
+  const iid = () => (rand() < 0.5 ? [randGroup(), randGroup(), randGroup(), randGroup()] : [0, 0, 0, rnd(1, 0xff)]);
+  let g, shown = null;
+  if (key === "unspecified") g = [0, 0, 0, 0, 0, 0, 0, 0];
+  else if (key === "loopback") g = [0, 0, 0, 0, 0, 0, 0, 1];
+  else if (key === "mapped") {
+    const a = [rnd(1, 223), rnd(0, 255), rnd(0, 255), rnd(1, 254)];
+    g = [0, 0, 0, 0, 0, 0xffff, (a[0] << 8) | a[1], (a[2] << 8) | a[3]];
+    if (rand() < 0.7) shown = mixedMapped(g);
+  } else if (key === "linklocal") g = [0xfe80, 0, 0, 0, randGroup(), randGroup(), randGroup(), randGroup()];
+  else if (key === "ula") g = [(rand() < 0.85 ? 0xfd00 : 0xfc00) | rnd(0, 0xff), rnd(1, 0xffff), rnd(1, 0xffff), rnd(0, 0xff), ...iid()];
+  else if (key === "multicast") g = pick([
+    () => [0xff02, 0, 0, 0, 0, 0, 0, 1], () => [0xff02, 0, 0, 0, 0, 0, 0, 2],
+    () => [0xff02, 0, 0, 0, 0, 1, 0xff00 | rnd(0, 255), rnd(0, 0xffff)],
+    () => [0xff05, 0, 0, 0, 0, 0, 1, 3], () => [0xff0e, 0, 0, 0, 0, 0, 0, 0x101], () => [0xff01, 0, 0, 0, 0, 0, 0, 1],
+    () => [pick([0xff08, 0xff15, 0xff1e, 0xff18]), 0, 0, 0, 0, 0, rnd(0, 0xff), rnd(1, 0xffff)],
+  ])();
+  else if (key === "doc") g = [0x2001, 0x0db8, rnd(0, 0xffff), rnd(0, 0xff), ...iid()];
+  else {
+    let g1 = rnd(0x400, 0xfff);
+    if (g1 === 0x0db8) g1 = 0x0db9;
+    const g0 = pick([0x2001, 0x2400 | rnd(0, 0xff), 0x2600 | rnd(0, 0xff), 0x2800 | rnd(0, 0xff), 0x2a00 | rnd(0, 0xf), 0x2c0f]);
+    g = [g0, g0 === 0x2001 ? g1 : rnd(0x1000, 0xffff), rnd(0, 0xffff), rnd(0, 0xff), ...iid()];
+  }
+  return { key, groups: g, shown: shown || compressGroups(g) };
+}
+function genMAC() {
+  const o = pick([ [0x00, 0x1a, 0x2b], [0x3c, 0x22, 0xfb], [0xa4, 0x83, 0xe7], [0x00, 0x50, 0x56], [0xb8, 0x27, 0xeb], [0xf0, 0x18, 0x98],
+    [0x08, 0x00, 0x27], [0x52, 0x54, 0x00], [0x02, 0x42, 0xac], [0x00, 0x0c, 0x29], [0x9c, 0xb6, 0xd0], [0x00, 0x00, 0x5e]]);
+  return [...o, rnd(0, 255), rnd(0, 255), rnd(0, 255)].map((x) => x.toString(16).padStart(2, "0")).join(":");
+}
+/* ==CORE-END== */
+
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+const code = (s) => "<code>" + esc(s) + "</code>";
+
+/* ---------- tabs ---------- */
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll("main > section").forEach((s) => (s.hidden = s.id !== "tab-" + b.dataset.tab));
+  if (b.dataset.tab === "anat" && anat) renderStrip();
+}));
+
+/* ---------- ANATOMIA ---------- */
+let anat = null, sel = -1;
+function anatApply() {
+  try {
+    const p = parseIPv6($("a-inp").value);
+    anat = { p, plen: p.prefix == null ? 64 : p.prefix, given: p.prefix != null };
+    $("a-plen").value = anat.plen; $("a-err").textContent = "";
+    renderAnat();
+  } catch (e) { $("a-err").textContent = e.message; }
+}
+function renderAnat() {
+  const g = anat.p.groups, box = $("a-groups");
+  box.replaceChildren();
+  g.forEach((v, i) => {
+    const b = document.createElement("button");
+    b.className = "gbox"; b.style.setProperty("--gc", `var(--c${i})`);
+    b.setAttribute("aria-pressed", String(sel === i));
+    b.setAttribute("aria-label", `Grupo ${i + 1}: ${pad4(v)}, bits ${16 * i} a ${16 * i + 15}`);
+    b.innerHTML = `<small>grupo ${i + 1}</small><span>${pad4(v)}</span><small>bits ${16 * i}–${16 * i + 15}</small>`;
+    b.onclick = () => { sel = sel === i ? -1 : i; renderAnat(); $("a-groups").children[i].focus(); };
+    box.append(b);
+  });
+  $("a-plenv").textContent = "/" + anat.plen;
+  renderStrip(); renderInfo();
+}
+function renderStrip() {
+  const v = $("a-strip"), g = anat.p.groups, n = anat.plen;
+  const C = document.querySelector("main").clientWidth < 520 ? 16 : 32, rows = 128 / C;
+  const L = 40, W = 720 - L - 8, cw = W / C, ch = 22, rowH = 40, top = 62;
+  v.setAttribute("viewBox", `0 0 720 ${top + rows * rowH}`);
+  v.replaceChildren(svgEl("title", { id: "a-strip-title" }, `Os 128 bits: ${n} bits de prefixo (rede) e ${128 - n} bits de identificador de interface` + (sel >= 0 ? `; grupo ${sel + 1} destacado` : "")));
+  const nw = (W * n) / 128;
+  if (n > 0) v.append(svgEl("rect", { x: L, y: 6, width: nw, height: 16, class: "bar-net" }));
+  if (n < 128) v.append(svgEl("rect", { x: L + nw, y: 6, width: W - nw, height: 16, class: "bar-iid" }));
+  v.append(svgEl("text", { x: L, y: 40, class: "lab" }, `Prefixo (rede): ${n} bits`));
+  v.append(svgEl("text", { x: L + W, y: 40, class: "lab", "text-anchor": "end" }, `Identificador de interface: ${128 - n} bits`));
+  for (let k = 0; k < 128; k++) {
+    const r = Math.floor(k / C), c = k % C, x = L + c * cw, y = top + r * rowH + 6;
+    const bit = (g[k >> 4] >> (15 - (k & 15))) & 1;
+    v.append(svgEl("rect", { x, y, width: cw, height: ch, class: (k < n ? "b-net" : "b-iid") + ((k >> 4) === sel ? " sel" : "") }));
+    v.append(svgEl("text", { x: x + cw / 2, y: y + 15, class: "bt", "text-anchor": "middle", "font-size": C === 32 ? 11 : 13 }, bit));
+  }
+  for (let r = 0; r < rows; r++) v.append(svgEl("text", { x: L - 6, y: top + r * rowH + 21, class: "lab", "text-anchor": "end" }, r * C));
+  for (let i = 0; i < 8; i++) {
+    const r = Math.floor((16 * i) / C), c = (16 * i) % C, x = L + c * cw, y = top + r * rowH;
+    v.append(svgEl("rect", { x, y, width: 16 * cw, height: 4, style: `fill:var(--c${i})` }));
+    if (i === sel) v.append(svgEl("rect", { x: x - 1, y: y + 5, width: 16 * cw + 2, height: ch + 2, class: "selbox" }));
+  }
+  if (n > 0 && n < 128) {
+    const r = Math.floor(n / C), c = n % C, x = L + c * cw, y = top + r * rowH;
+    v.append(svgEl("line", { x1: x, y1: y + 2, x2: x, y2: y + ch + 10, class: "cut" }));
+    v.append(svgEl("text", { x: c > C - 3 ? x - 3 : x + 3, y: y + ch + 18, class: "cutlab", "text-anchor": c > C - 3 ? "end" : "start" }, "/" + n));
+  }
+}
+function renderInfo() {
+  const p = anat.p, g = p.groups, n = anat.plen, t = classify(g);
+  const net = maskGroups(g, n, false), host = maskGroups(g, n, true);
+  const rows = [
+    ["Expandida", code(expandGroups(g))],
+    ["Canônica (RFC 5952)", code(compressGroups(g) + "/" + n) + (anat.given ? "" : ' <span class="note">(sem /prefixo no texto: usando /64)</span>')],
+  ];
+  if (isMapped(g)) rows.push(["Notação mista", code(mixedMapped(g)) + ' <span class="note">(recomendada pela RFC 5952 para IPv4-mapeado)</span>']);
+  rows.push(["Rede (prefixo)", code(compressGroups(net) + "/" + n) + ` <span class="note">— 2<sup>${128 - n}</sup> endereços nesse bloco</span>`]);
+  rows.push(["Parte de interface", code(compressGroups(host)) + ' <span class="note">(bits de rede zerados)</span>']);
+  rows.push(["Tipo", `<span class="badge">${esc(t.label)}</span><span class="note">${esc(t.rule)}</span><br>${esc(t.desc)}`]);
+  $("a-info").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+}
+$("a-apply").onclick = anatApply;
+$("a-inp").onkeydown = (e) => { if (e.key === "Enter") anatApply(); };
+$("a-plen").oninput = () => {
+  if (!anat) return;
+  anat.plen = Number($("a-plen").value); anat.given = true;
+  $("a-inp").value = $("a-inp").value.split("/")[0].trim() + "/" + anat.plen;
+  renderAnat();
+};
+let resizeT;
+window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => anat && renderStrip(), 120); });
+
+/* ---------- COMPRESSÃO PASSO A PASSO ---------- */
+let frames = [], idx = 0;
+function renderSteps() {
+  const f = frames[idx], v = $("s-view");
+  v.replaceChildren(svgEl("title", { id: "s-view-title" }, `Passo ${f.step}: ${f.line}`));
+  const n = f.cells.length, gap = 8, cw = Math.min(80, (704 - gap * (n - 1)) / n), x0 = (720 - (n * cw + (n - 1) * gap)) / 2;
+  f.cells.forEach((c, i) => {
+    const x = x0 + i * (cw + gap);
+    v.append(svgEl("text", { x: x + cw / 2, y: 20, class: "lab", "text-anchor": "middle" }, c.lab));
+    v.append(svgEl("rect", { x, y: 28, width: cw, height: 48, rx: 6, class: "k-" + c.k + (c.focus ? " focus" : "") }));
+    v.append(svgEl("text", { x: x + cw / 2, y: 58, class: "cell", "text-anchor": "middle" }, c.t));
+  });
+  v.append(svgEl("text", { x: 360, y: 118, class: "line", "text-anchor": "middle", "font-weight": f.final ? 700 : 400 }, f.line));
+  $("s-msg").textContent = f.msg;
+  $("s-count").textContent = `Quadro ${idx + 1} / ${frames.length}`;
+  $("s-prev").disabled = $("s-first").disabled = idx === 0;
+  $("s-next").disabled = idx === frames.length - 1;
+}
+function stepApply() {
+  try { frames = compressionFrames(parseIPv6($("s-inp").value)); idx = 0; $("s-err").textContent = ""; renderSteps(); }
+  catch (e) { $("s-err").textContent = e.message; }
+}
+$("s-apply").onclick = stepApply;
+$("s-inp").onkeydown = (e) => { if (e.key === "Enter") stepApply(); };
+document.querySelectorAll("[data-ex]").forEach((b) => (b.onclick = () => { $("s-inp").value = b.dataset.ex; stepApply(); }));
+$("s-next").onclick = () => { if (idx < frames.length - 1) { idx++; renderSteps(); } };
+$("s-prev").onclick = () => { if (idx > 0) { idx--; renderSteps(); } };
+$("s-first").onclick = () => { idx = 0; renderSteps(); };
+document.addEventListener("keydown", (e) => {
+  if ($("tab-steps").hidden || ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+  if (e.key === "ArrowRight") $("s-next").click();
+  if (e.key === "ArrowLeft") $("s-prev").click();
+});
+
+/* ---------- PRATICAR ---------- */
+let cur = null, hintsUsed = 0;
+const score = { right: 0, total: 0 };
+const no = (html) => ({ ok: false, html });
+const ol = (items) => "<ol>" + items.map((x) => `<li>${x}</li>`).join("") + "</ol>";
+
+function makeCompress() {
+  const c = genCompressCase(), p = parseIPv6(c.shown), runs = findZeroRuns(c.groups), best = pickRun(runs);
+  const tie = best && runs.filter((r) => r.len === best.len).length > 1;
+  return {
+    mode: "compress", prompt: "Escreva a forma canônica (RFC 5952) deste endereço:", shown: c.shown, answer: c.answer, placeholder: "ex.: 2001:db8::1",
+    hints: [
+      "Três regras: (1) tire os zeros à ESQUERDA de cada grupo (nunca os da direita); (2) troque a MAIOR sequência de 2+ grupos 0 por “::” — empate → a mais à esquerda; um grupo 0 sozinho não vira “::”; (3) tudo em minúsculas.",
+      best ? `A sequência a abreviar é ${esc(rangeTxt(best))} (${best.len} grupos 0)${tie ? ": ela empata com outra, mas está mais à esquerda" : ""}. O 1º grupo, sem zeros à esquerda, fica ${code(hex(c.groups[0]))}.`
+        : "Aqui não há 2+ grupos 0 seguidos: não use “::”. Só tire os zeros à esquerda e passe para minúsculas.",
+    ],
+    solution: ol(compressionFrames(p).slice(1).map((f) => esc(f.msg))),
+    check(given) {
+      let u;
+      try { u = parseIPv6(given); } catch (e) { return no("Isso não é um IPv6 válido: " + esc(e.message)); }
+      if (u.prefix != null) return no("Não inclua /prefixo: a pergunta é só sobre o endereço.");
+      if (!sameGroups(u.groups, c.groups)) {
+        const td = trailingDrops(c.groups, u.groups);
+        if (td.length) return no("Erro comum — zeros da DIREITA removidos: " + td.map((i) => `no grupo ${i + 1} o valor é ${code(hex(c.groups[i]))}, mas você escreveu ${code(hex(u.groups[i]))} (que vale ${code(pad4(u.groups[i]))})`).join("; ") + ". Só os zeros à esquerda podem sair; os da direita fazem parte do número.");
+        const diff = c.groups.map((_, i) => i).filter((i) => u.groups[i] !== c.groups[i]).map((i) => i + 1);
+        return no(`Não é o mesmo endereço. Sua resposta expandida: ${code(expandGroups(u.groups))} — os grupos ${diff.join(", ")} não batem com o original.` + (u.dc ? ` Seu “::” representa ${u.dc.len} grupo(s) 0: confira a contagem.` : ""));
+      }
+      if (String(given).trim() === c.answer) return { ok: true, html: `Certo! ${code(c.answer)} é a forma canônica.` };
+      return no("É o mesmo endereço (mesmo valor de 128 bits), mas <b>não</b> está na forma canônica da RFC 5952:<ul>" + canonicalIssues(given, u).map((x) => `<li>${esc(x)}</li>`).join("") + "</ul>");
+    },
+  };
+}
+function makeExpand() {
+  const c = genExpandCase(), sp = parseIPv6(c.shown), written = sp.dc ? 8 - sp.dc.len : 8;
+  return {
+    mode: "expand", prompt: "Escreva a forma expandida (8 grupos de 4 dígitos) deste endereço:", shown: c.shown, answer: c.answer, placeholder: "xxxx:xxxx:xxxx:xxxx:xxxx:xxxx:xxxx:xxxx",
+    hints: [
+      sp.dc ? `Conte os grupos escritos: são ${written}. Então o “::” vale 8 − ${written} = ${sp.dc.len} grupo(s) 0000.` : "Não há “::” aqui: os 8 grupos já estão escritos; falta só completar os dígitos.",
+      `Complete cada grupo com zeros à ESQUERDA até 4 dígitos (ex.: ${code("db8 → 0db8")}, ${code("0 → 0000")}). O começo fica ${code(c.answer.slice(0, 10))}…`,
+    ],
+    solution: ol([
+      sp.dc ? `Grupos escritos: ${written}; o “::” (na posição ${sp.dc.start + 1}) vale ${sp.dc.len} grupo(s) 0.` : "Não há “::”: já são 8 grupos.",
+      "Grupos completos: " + c.groups.map((v) => esc(hex(v) === pad4(v) ? pad4(v) : `${hex(v)}→${pad4(v)}`)).join(", ") + ".",
+      "Resultado: " + code(c.answer) + ".",
+    ]),
+    check(given) {
+      let u;
+      try { u = parseIPv6(given); } catch (e) { return no("Isso não é um IPv6 válido: " + esc(e.message)); }
+      if (u.prefix != null) return no("Não inclua /prefixo.");
+      if (!sameGroups(u.groups, c.groups)) {
+        const rp = rightPadded(c.groups, u.groups);
+        if (rp.length) return no("Erro comum — zeros completados à DIREITA: " + rp.map((i) => `${code(hex(c.groups[i]))} vira ${code(pad4(c.groups[i]))}, não ${code(pad4(u.groups[i]))}`).join("; ") + ". Os zeros omitidos eram os da esquerda.");
+        const nz = (a) => a.filter((v) => v);
+        if (sameGroups(nz(u.groups), nz(c.groups))) return no(`Os grupos com valor estão certos, mas fora de posição: o “::” vale exatamente ${sp.dc ? sp.dc.len : 0} grupo(s) 0000 (8 grupos − ${written} escritos).`);
+        const diff = c.groups.map((_, i) => i).filter((i) => u.groups[i] !== c.groups[i]).map((i) => i + 1);
+        return no(`Não é o mesmo endereço: os grupos ${diff.join(", ")} não batem.`);
+      }
+      const probs = [];
+      if (u.dc) probs.push("ainda usa “::”");
+      const short = u.raw.filter((r) => r != null && r.length < 4);
+      if (short.length) probs.push("grupos com menos de 4 dígitos: " + [...new Set(short)].map((r) => `“${r}”`).join(", "));
+      if (u.ipv4) probs.push("usa IPv4 com pontos");
+      if (probs.length) return no("O valor está certo, mas ainda não é a forma expandida (8 grupos × 4 dígitos): " + esc(probs.join("; ")) + ".");
+      return { ok: true, html: `Certo! ${code(c.answer)}` };
+    },
+  };
+}
+function makeType() {
+  const c = genTypeCase(), t = classify(c.groups), g = c.groups;
+  const lead0 = g[0] === 0;
+  return {
+    mode: "type", prompt: "Qual é o tipo deste endereço?", shown: c.shown, answer: t.label,
+    hints: [
+      "O tipo é dado pelo prefixo, ou seja, pelos primeiros bits. Olhe o primeiro grupo — ou, se o endereço começa com “::”, o que vem no fim.",
+      lead0 ? `Os primeiros 80 bits são todos 0. Os últimos 48 bits valem ${code(g.slice(5).map(pad4).join(":"))}.`
+        : `O 1º grupo é ${code(pad4(g[0]))} = ${code(bin16(g[0]))}. Compare: ff00::/8 = 1111 1111…, fe80::/10 = 1111 1110 10…, fc00::/7 = 1111 110…, 2000::/3 = 001…` + (g[0] === 0x2001 ? " E não esqueça de olhar o 2º grupo também." : ""),
+    ],
+    solution: `<b>${esc(t.label)}</b> — ${esc(t.rule)}.<br>${esc(t.desc)}` + (lead0 ? "" : `<br>1º grupo: ${code(pad4(g[0]) + " = " + bin16(g[0]))}`),
+    check(key) {
+      if (key === t.key) return { ok: true, html: `Certo! <b>${esc(t.label)}</b> — ${esc(t.rule)}.<br>${esc(t.desc)}` };
+      let m = `Não é ${esc(TYPES[key].label)}: esse tipo exige ${esc(TYPES[key].rule)}.`;
+      if (key === "global" && t.key === "doc") m += " Pegadinha: 2001:db8::/32 está dentro de 2000::/3, mas é um bloco reservado para documentação — o bloco mais específico é que vale.";
+      if (key === "linklocal" && t.key === "ula") m += " Cuidado: fc/fd é ULA (privado da organização); link-local começa com fe80.";
+      if (key === "ula" && t.key === "linklocal") m += " Cuidado: fe80 é link-local; ULA começa com fc ou fd.";
+      if (key === "unspecified" && t.key === "loopback") m += " “::” sozinho é o não especificado; com o último bit 1 (::1) é o loopback.";
+      return no(m + " Tente de novo.");
+    },
+  };
+}
+function makeEUI() {
+  const mac = genMAC(), b = parseMAC(mac), want = eui64Groups(mac), answer = eui64(mac);
+  const b0 = b[0].toString(16).padStart(2, "0"), f0 = (b[0] ^ 2).toString(16).padStart(2, "0");
+  const ll = compressGroups([0xfe80, 0, 0, 0, ...want]);
+  return {
+    mode: "eui", prompt: "Calcule o Interface ID (EUI-64 modificado, 64 bits) gerado a partir deste MAC:", shown: mac, answer, placeholder: "xxxx:xxxx:xxxx:xxxx",
+    hints: [
+      "Três passos: (1) divida o MAC em 3 bytes + 3 bytes; (2) insira ff:fe no meio; (3) inverta o 7º bit do primeiro byte (o bit U/L: XOR 0x02).",
+      `Primeiro byte: ${code(b0)} = ${code(bin8(b[0]))} → invertendo o 7º bit: ${code(bin8(b[0] ^ 2))} = ${code(f0)}.`,
+    ],
+    solution: ol([
+      `Dividir: ${code(mac.slice(0, 8))} | ${code(mac.slice(9))}.`,
+      `Inserir ff:fe no meio: ${code(mac.slice(0, 8) + ":ff:fe:" + mac.slice(9))}.`,
+      `Inverter o 7º bit do 1º byte: ${code(b0)} = ${code(bin8(b[0]))} → ${code(bin8(b[0] ^ 2))} = ${code(f0)}.`,
+      `Agrupar de 16 em 16 bits: ${code(want.map(pad4).join(":"))}, sem zeros à esquerda: ${code(answer)}.`,
+      `Endereço link-local resultante: ${code(ll)}.`,
+    ]),
+    check(given) {
+      const raw = String(given).replace(/[^0-9a-f]/gi, "").toLowerCase();
+      if (raw.length === 12 && !/fffe/.test(raw.slice(6, 10))) return no("Faltou inserir ff:fe no meio: o MAC tem 48 bits e o Interface ID precisa de 64.");
+      let u;
+      try { u = parseIID(given); } catch (e) { return no(esc(e.message)); }
+      const got = u.groups;
+      if (sameGroups(got, want)) return { ok: true, html: `Certo! Forma canônica: ${code(answer)}. Endereço link-local: ${code(ll)}.` + (u.full ? " (Você escreveu o endereço todo; o Interface ID são os últimos 64 bits.)" : "") };
+      if (sameGroups(got, eui64Groups(mac, 0))) return no(`Erro comum — você não inverteu o 7º bit (U/L) do primeiro byte: ${code(b0)} deve virar ${code(f0)}.`);
+      for (const x of [0x01, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80]) if (sameGroups(got, eui64Groups(mac, x))) return no(`Você inverteu o bit errado (XOR 0x${x.toString(16).padStart(2, "0")}). O bit U/L é o 7º contando da esquerda, valor 0x02: ${code(bin8(b[0]))} → ${code(bin8(b[0] ^ 2))}.`);
+      const h = got.map(pad4).join("");
+      if (h.slice(6, 10) === "ffff") return no("O que se insere no meio é ff:fe, não ff:ff.");
+      if (h.includes("fffe") && h.slice(6, 10) !== "fffe") return no("O ff:fe vai exatamente no meio: entre o 3º e o 4º byte do MAC.");
+      return no(`Não bate. Sua resposta com 4 dígitos por grupo: ${code(got.map(pad4).join(":"))}. Refaça os três passos.`);
+    },
+  };
+}
+const MAKERS = { compress: makeCompress, expand: makeExpand, type: makeType, eui: makeEUI };
+
+function feedback(kind, html) { const fb = $("fb"); fb.className = "fb " + kind; fb.innerHTML = html; fb.hidden = false; }
+function updateScore() { $("score").textContent = `Acertos: ${score.right} de ${score.total} (conta como acerto se você resolver antes de ver a solução)`; }
+function newExercise(focus = true) {
+  cur = MAKERS[$("mode").value](); hintsUsed = 0; cur.counted = false; cur.closed = false;
+  $("q").textContent = cur.prompt; $("qaddr").textContent = cur.shown;
+  const isType = cur.mode === "type";
+  $("textRow").hidden = isType; $("typeRow").hidden = !isType;
+  $("ans").value = ""; $("ans").placeholder = cur.placeholder || ""; $("fb").hidden = true;
+  if (focus) (isType ? $("typeRow").querySelector("button") : $("ans")).focus();
+}
+function grade(res) {
+  if (!cur.counted) { score.total++; cur.counted = true; }
+  if (res.ok && !cur.closed) { score.right++; cur.closed = true; }
+  feedback(res.ok ? "ok" : "no", res.html);
+  updateScore();
+}
+function check() {
+  const given = $("ans").value;
+  if (!given.trim() || cur.mode === "type") return;
+  grade(cur.check(given));
+}
+TYPE_KEYS.forEach((k) => {
+  const b = document.createElement("button");
+  b.textContent = TYPES[k].label; b.onclick = () => grade(cur.check(k));
+  $("typeRow").append(b);
+});
+$("check").onclick = check;
+$("ans").onkeydown = (e) => { if (e.key === "Enter") check(); };
+$("hint").onclick = () => { const i = Math.min(hintsUsed++, cur.hints.length - 1); feedback("hint", `<b>Dica ${i + 1}/${cur.hints.length}:</b> ` + cur.hints[i]); };
+$("show").onclick = () => {
+  if (!cur.counted) { score.total++; cur.counted = true; }
+  cur.closed = true; updateScore();
+  feedback("hint", `<b>Solução:</b> ${cur.mode === "type" ? "" : code(cur.answer)}` + cur.solution);
+};
+$("new").onclick = () => newExercise();
+$("mode").onchange = () => newExercise();
+
+anatApply();
+stepApply();
+newExercise(false);
+updateScore();
+</script>
+</body>
+</html>
