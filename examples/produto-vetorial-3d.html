@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<!--
+  Produto vetorial a × b e regra da mão direita, em 3D.
+  Feito a partir de skills/visual-study/assets/base-3d.html (engine Scene3D copiado sem alterações)
+  + abas/Praticar de base.html. A lógica pura (cross, dot, área, ângulo, formatação, gerador,
+  correção) fica entre os marcadores "pure logic" e "end pure logic" e é testável em node.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produto vetorial a × b e a regra da mão direita (3D)</title>
+<style>
+:root{
+  --bg:#ffffff; --surface:#f6f5f1; --text:#1f1f1d; --text2:#5f5e5a; --muted:#888780; --line:#d6d4cc; --lineStrong:#b4b2a9;
+  --accent:#2f6fb5; --amber:#ba7517; --green:#3b6d11; --red:#b23b3b; --violet:#6b46c1;
+  --axisX:#c0392b; --axisY:#2e8b3a; --axisZ:#2f6fb5; --grid:#e3e1d9;
+  --amberF:#faeeda; --amberT:#633806; --greenF:#eaf3de; --greenT:#27500a; --redF:#fbe7e7; --redT:#6b1d1d;
+  --radius:8px; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1c1c1a; --surface:#262624; --text:#e8e6dc; --text2:#b4b2a9; --muted:#8a887f; --line:#3a3a37; --lineStrong:#5f5e5a;
+  --accent:#6aa7e8; --amber:#ef9f27; --green:#97c459; --red:#f08a8a; --violet:#b69cf0;
+  --axisX:#f07b6b; --axisY:#7fcf7a; --axisZ:#7ab3f0; --grid:#33332f;
+  --amberF:#633806; --amberT:#faeeda; --greenF:#27500a; --greenT:#eaf3de; --redF:#5a1f1f; --redT:#fbe7e7;
+}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 48px;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto}
+h1{font-size:21px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--text2);margin:0 0 16px}
+code,.mono{font-family:var(--mono);font-size:.92em}
+.layout{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}
+@media (max-width:760px){.layout{grid-template-columns:1fr}}
+.stage{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+canvas{display:block;width:100%;height:480px;touch-action:none;cursor:grab;outline:none}
+canvas:active{cursor:grabbing} canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.views{position:absolute;top:8px;left:8px;display:flex;gap:4px;flex-wrap:wrap}
+.views button{padding:4px 9px;font-size:12px;background:var(--bg)}
+.views button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--lineStrong);border-radius:6px;padding:4px 8px;font-size:12px;font-family:var(--mono);white-space:nowrap;display:none}
+.hint{position:absolute;bottom:6px;right:10px;font-size:11px;color:var(--muted)}
+.panel{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.card h2{font-size:14px;margin:0 0 8px}
+label{display:block;font-size:13px;color:var(--text2);margin:6px 0 2px}
+button{background:transparent;color:var(--text);border:1px solid var(--lineStrong);border-radius:var(--radius);padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+button:hover{background:var(--surface)} button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+input[type=number],input[type=text],select{background:transparent;color:var(--text);border:1px solid var(--lineStrong);border-radius:var(--radius);padding:5px 8px;font:inherit;font-size:14px;width:100%}
+select option{background:var(--bg);color:var(--text)}
+.vecrow{display:grid;grid-template-columns:26px 1fr 1fr 1fr;gap:6px;align-items:center;margin:4px 0}
+.vecrow b{font-family:var(--mono)}
+.vecrow .ca{color:var(--accent)} .vecrow .cb{color:var(--green)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{padding:4px 9px;font-size:12px}
+.chk{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px;color:var(--text2)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--text2);margin:8px 0}
+.legend i{width:14px;height:3px;display:inline-block;vertical-align:middle;margin-right:6px;border-radius:2px}
+.legend i.fill{height:10px;opacity:.45}
+.msg{margin:10px 0 0;min-height:1.5em}
+.readout{font-family:var(--mono);font-size:12.5px;white-space:pre;overflow-x:auto;line-height:1.45}
+/* tabs + practice (from base.html) */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 12px;color:var(--text2)}
+.tabs button[aria-selected="true"]{border-bottom-color:var(--accent);color:var(--text);font-weight:600}
+[hidden]{display:none!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.row input[type=text]{flex:1;min-width:180px;width:auto}
+.row select{width:auto}
+.q{font-weight:600;margin:8px 0}
+.fb{margin:8px 0 0;padding:8px 12px;border-radius:var(--radius)}
+.fb.ok{background:var(--greenF);color:var(--greenT)} .fb.no{background:var(--redF);color:var(--redT)} .fb.hint{background:var(--amberF);color:var(--amberT)}
+.fb pre,.sol pre{font-family:var(--mono);font-size:12.5px;white-space:pre;overflow-x:auto;margin:6px 0 0}
+.score{font-size:13px;color:var(--text2)}
+.dirs button{font-family:var(--mono);min-width:52px}
+footer{margin-top:28px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>Produto vetorial <span class="mono">a × b</span> e a regra da mão direita</h1>
+<p class="sub">a × b é um vetor perpendicular a a e a b, com comprimento igual à área do paralelogramo que eles formam (|a||b| sen θ) e sentido dado pela mão direita: dedos de a para b, polegar = a × b.
+<strong>Por que 3D?</strong> O resultado aponta para fora do plano de a e b; num desenho 2D você só o veria como um ponto (⊙) ou um ⊗.</p>
+
+<div class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="explore">Explorar</button>
+  <button role="tab" aria-selected="false" data-tab="practice">Praticar</button>
+</div>
+
+<!-- ============ EXPLORE ============ -->
+<section id="tab-explore">
+<div class="layout">
+  <div>
+    <div class="stage">
+      <canvas id="cv" tabindex="0" role="img" aria-label="Vetores a e b saindo da origem, o paralelogramo que eles formam e o vetor a × b perpendicular a ambos"></canvas>
+      <div class="views" role="group" aria-label="Vistas">
+        <button data-view="iso" aria-pressed="true">3D</button>
+        <button data-view="front">Frente</button>
+        <button data-view="top">Topo</button>
+        <button data-view="side">Lado</button>
+        <button id="spin" aria-pressed="false">⟳ girar</button>
+        <button id="proj" aria-pressed="false">ortográfica</button>
+      </div>
+      <div class="tip" id="tip"></div>
+      <div class="hint">arraste para girar · roda para zoom · clique num objeto</div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+  </div>
+
+  <aside class="panel">
+    <div class="card sol" id="solCard" hidden>
+      <h2>Solução do exercício</h2>
+      <div id="solText"></div>
+      <div class="row"><button id="backToPractice">← voltar ao exercício</button></div>
+    </div>
+    <div class="card">
+      <h2>Vetores (−4 a 4)</h2>
+      <div class="vecrow"><b class="ca">a</b>
+        <input type="number" id="ax" min="-4" max="4" step="0.5" value="3" aria-label="a, componente x">
+        <input type="number" id="ay" min="-4" max="4" step="0.5" value="0" aria-label="a, componente y">
+        <input type="number" id="az" min="-4" max="4" step="0.5" value="0" aria-label="a, componente z">
+      </div>
+      <div class="vecrow"><b class="cb">b</b>
+        <input type="number" id="bx" min="-4" max="4" step="0.5" value="1" aria-label="b, componente x">
+        <input type="number" id="by" min="-4" max="4" step="0.5" value="2" aria-label="b, componente y">
+        <input type="number" id="bz" min="-4" max="4" step="0.5" value="0" aria-label="b, componente z">
+      </div>
+      <label class="chk"><input type="checkbox" id="showBA"> mostrar também b × a</label>
+      <label>Exemplos prontos</label>
+      <div class="presets">
+        <button data-preset="ij">i × j = k</button>
+        <button data-preset="ji">j × i = −k</button>
+        <button data-preset="par">paralelos (resultado zero)</button>
+        <button data-preset="30">ângulo de 30°</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Valores</h2>
+      <div class="readout" id="readout"></div>
+    </div>
+  </aside>
+</div>
+</section>
+
+<!-- ============ PRACTICE ============ -->
+<section id="tab-practice" hidden>
+  <div class="card">
+    <div class="row">
+      <label for="mode" style="margin:0">Tipo de exercício</label>
+      <select id="mode">
+        <option value="mix">misturar</option>
+        <option value="calc">calcular a × b</option>
+        <option value="dir">direção (i, j, k)</option>
+        <option value="area">área do paralelogramo</option>
+      </select>
+    </div>
+    <p class="q" id="q"></p>
+    <div class="row" id="textRow">
+      <input type="text" id="ans" aria-label="sua resposta" autocomplete="off">
+      <button id="check" class="primary">Conferir</button>
+    </div>
+    <div class="row dirs" id="dirRow" hidden role="group" aria-label="escolha o resultado">
+      <button data-dir="+i">+i</button><button data-dir="-i">−i</button>
+      <button data-dir="+j">+j</button><button data-dir="-j">−j</button>
+      <button data-dir="+k">+k</button><button data-dir="-k">−k</button>
+      <button data-dir="0">0</button>
+    </div>
+    <div class="row">
+      <button id="hint">Dica</button>
+      <button id="show">Ver solução (abre no 3D)</button>
+      <button id="new">Novo</button>
+    </div>
+    <div id="fb" class="fb" hidden aria-live="polite"></div>
+  </div>
+  <p class="score" id="score"></p>
+</section>
+
+<footer>Simplificações: vetores sempre partem da origem; quando |a × b| passa de 6, a seta a × b (e b × a) é desenhada encurtada só para caber na cena (o valor e a área mostrados são os reais); componentes limitadas a −4…4; a resposta do Praticar aceita "(x, y, z)", "x; y; z" ou "x y z", não a notação xi + yj + zk.
+· Eixos: x vermelho, y verde, z azul (para cima)
+· Atalhos (com a cena em foco): setas giram, + − zoom, 0 volta à vista inicial · Enter confere no Praticar</footer>
+</main>
+
+<script>
+"use strict";
+/* ======================= Scene3D: tiny inline 3D engine =======================
+   Canvas 2D + painter's algorithm. Orbit camera around a target, z up.
+   Items: point, line, arrow, poly, surface (quads), grid, axes, text.
+   Every item may carry {id, title}: hover shows title, click calls scene.onPick(item).
+   Don't edit the engine for one material; build the scene with its API. */
+function Scene3D(canvas, opts = {}) {
+  const ctx = canvas.getContext("2d");
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim();
+  const V = {
+    sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+    mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k],
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    len: (a) => Math.hypot(a[0], a[1], a[2]),
+    norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+  };
+  const VIEWS = { iso: [-55, 24], front: [-90, 0], top: [-90, 89.5], side: [0, 0] };
+  const home = { target: opts.target || [0, 0, 0], dist: opts.dist || 10, view: opts.view || "iso" };
+  const cam = { yaw: 0, pitch: 0, dist: home.dist, target: home.target.slice(), ortho: false, fov: 45 };
+  let items = [], basis = null, W = 0, H = 0, dpr = 1, spinning = false, hover = null;
+  const S = { V, cam, items: () => items, onPick: null, onChange: null };
+
+  function setView(name) { const [y, p] = VIEWS[name]; cam.yaw = y * Math.PI / 180; cam.pitch = p * Math.PI / 180; render(); }
+  function camBasis() {
+    const cp = Math.cos(cam.pitch);
+    const eye = V.add(cam.target, V.mul([cp * Math.cos(cam.yaw), cp * Math.sin(cam.yaw), Math.sin(cam.pitch)], cam.dist));
+    const f = V.norm(V.sub(cam.target, eye)), r = V.norm(V.cross(f, [0, 0, 1])), u = V.cross(r, f);
+    const scale = (H * 0.92) / (2 * Math.tan((cam.fov * Math.PI) / 360));
+    return { eye, f, r, u, scale };
+  }
+  function toCam(p) { const v = V.sub(p, basis.eye); return [V.dot(v, basis.r), V.dot(v, basis.u), V.dot(v, basis.f)]; }
+  function toScreen(c) {
+    const k = cam.ortho ? basis.scale / cam.dist : basis.scale / c[2];
+    return [W / 2 + c[0] * k, H / 2 - c[1] * k];
+  }
+  /** World point -> [sx, sy, depth] or null when behind the camera. */
+  function project(p) { const c = toCam(p); if (!cam.ortho && c[2] < 0.05) return null; return [...toScreen(c), c[2]]; }
+
+  // ---------- color helpers ----------
+  function rgb(col) {
+    if (col.startsWith("--")) col = css(col.slice(2));
+    const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(col.trim());
+    return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [128, 128, 128];
+  }
+  const rgba = (c, a = 1, k = 1) => `rgba(${c.map((x) => Math.round(Math.min(255, x * k))).join(",")},${a})`;
+  function lerpColor(a, b, t) { const A = rgb(a), B = rgb(b); return "#" + A.map((x, i) => Math.round(x + (B[i] - x) * t).toString(16).padStart(2, "0")).join(""); }
+  S.lerpColor = lerpColor;
+
+  // ---------- scene building ----------
+  const add = (it) => (items.push(it), it);
+  S.clear = () => { items = []; return S; };
+  S.point = (p, o = {}) => add({ kind: "point", p, color: o.color || "--accent", r: o.r || 5, label: o.label, id: o.id, title: o.title });
+  S.line = (a, b, o = {}) => add({ kind: "line", a, b, color: o.color || "--text2", width: o.width || 2, dash: o.dash, alpha: o.alpha ?? 1, id: o.id, title: o.title, label: o.label });
+  S.arrow = (a, b, o = {}) => add({ kind: "line", a, b, arrow: true, color: o.color || "--accent", width: o.width || 2.5, dash: o.dash, alpha: o.alpha ?? 1, id: o.id, title: o.title, label: o.label });
+  S.poly = (pts, o = {}) => add({ kind: "poly", pts, fill: o.fill || "--accent", alpha: o.alpha ?? 0.35, stroke: o.stroke, shade: o.shade ?? true, id: o.id, title: o.title });
+  S.text = (p, str, o = {}) => add({ kind: "text", p, str, color: o.color || "--text", size: o.size || 13, bold: o.bold });
+  /** Lines are split into n pieces so the painter's sort handles crossings better. */
+  S.longLine = (a, b, o = {}, n = 8) => { for (let i = 0; i < n; i++) S.line(V.add(a, V.mul(V.sub(b, a), i / n)), V.add(a, V.mul(V.sub(b, a), (i + 1) / n)), { ...o, label: i === n - 1 ? o.label : undefined }); return S; };
+  S.grid = (size = 5, step = 1, o = {}) => {
+    for (let x = -size; x <= size + 1e-9; x += step) S.longLine([x, -size, 0], [x, size, 0], { color: o.color || "--grid", width: 1 }, 4);
+    for (let y = -size; y <= size + 1e-9; y += step) S.longLine([-size, y, 0], [size, y, 0], { color: o.color || "--grid", width: 1 }, 4);
+    return S;
+  };
+  S.axes = (len = 5, o = {}) => {
+    const names = o.labels || ["x", "y", "z"], cols = ["--axisX", "--axisY", "--axisZ"];
+    [[len, 0, 0], [0, len, 0], [0, 0, len]].forEach((e, i) => S.arrow([0, 0, 0], e, { color: cols[i], width: 2, label: names[i] }));
+    return S;
+  };
+  /** z = f(x, y) as n×n shaded quads, colored from colorLow to colorHigh by height. */
+  S.surface = (f, xr, yr, n = 24, o = {}) => {
+    const pts = [], zs = [];
+    for (let i = 0; i <= n; i++) { pts[i] = []; for (let j = 0; j <= n; j++) {
+      const x = xr[0] + ((xr[1] - xr[0]) * i) / n, y = yr[0] + ((yr[1] - yr[0]) * j) / n, z = f(x, y);
+      pts[i][j] = [x, y, z]; if (Number.isFinite(z)) zs.push(z);
+    } }
+    const lo = o.zMin ?? Math.min(...zs), hi = o.zMax ?? Math.max(...zs), span = hi - lo || 1;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const q = [pts[i][j], pts[i + 1][j], pts[i + 1][j + 1], pts[i][j + 1]];
+      if (q.some((p) => !Number.isFinite(p[2]))) continue;
+      const zm = (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4;
+      S.poly(q, { fill: lerpColor(o.colorLow || "--accent", o.colorHigh || "--amber", (zm - lo) / span), alpha: o.alpha ?? 0.85, stroke: o.wire === false ? undefined : (o.stroke || "--line") });
+    }
+    return S;
+  };
+
+  // ---------- rendering ----------
+  function resize() {
+    dpr = window.devicePixelRatio || 1; W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  }
+  function clipNear(a, b) { // camera-space segment clipped to z >= near
+    const n = 0.05; if (cam.ortho || (a[2] >= n && b[2] >= n)) return [a, b];
+    if (a[2] < n && b[2] < n) return null;
+    const t = (n - a[2]) / (b[2] - a[2]), m = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, n];
+    return a[2] < n ? [m, b] : [a, m];
+  }
+  function render() {
+    if (!W) resize();
+    basis = camBasis();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const draw = [], overlay = [];
+    for (const it of items) {
+      if (it.kind === "point") { const s = project(it.p); if (s) draw.push({ it, d: s[2], s }); }
+      else if (it.kind === "line") {
+        const seg = clipNear(toCam(it.a), toCam(it.b)); if (!seg) continue;
+        const sa = toScreen(seg[0]), sb = toScreen(seg[1]);
+        draw.push({ it, d: (seg[0][2] + seg[1][2]) / 2, sa, sb, cb: seg[1] });
+      } else if (it.kind === "poly") {
+        const cs = it.pts.map(toCam); if (!cam.ortho && cs.some((c) => c[2] < 0.05)) continue;
+        const n = V.norm(V.cross(V.sub(it.pts[1], it.pts[0]), V.sub(it.pts[2], it.pts[0])));
+        draw.push({ it, d: cs.reduce((s, c) => s + c[2], 0) / cs.length, ss: cs.map(toScreen), light: 0.62 + 0.38 * Math.abs(V.dot(n, basis.f)) });
+      } else if (it.kind === "text") { const s = project(it.p); if (s) overlay.push({ it, s }); }
+    }
+    draw.sort((x, y) => y.d - x.d); // far first
+    for (const d of draw) {
+      const it = d.it, hl = hover && hover === it;
+      if (it.kind === "poly") {
+        ctx.beginPath(); d.ss.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+        ctx.fillStyle = rgba(rgb(it.fill), hl ? Math.min(1, it.alpha + 0.25) : it.alpha, it.shade ? d.light : 1); ctx.fill();
+        if (it.stroke || hl) { ctx.strokeStyle = rgba(rgb(hl ? "--text" : it.stroke), hl ? 1 : 0.7); ctx.lineWidth = hl ? 2 : 0.6; ctx.stroke(); }
+      } else if (it.kind === "line") {
+        const col = rgba(rgb(it.color), it.alpha);
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = hl ? it.width + 1.5 : it.width;
+        ctx.setLineDash(it.dash || []); ctx.beginPath(); ctx.moveTo(...d.sa);
+        let end = d.sb;
+        if (it.arrow) { // stop the shaft at the head's base
+          const dx = d.sb[0] - d.sa[0], dy = d.sb[1] - d.sa[1], L = Math.hypot(dx, dy) || 1, h = Math.min(12, L * 0.4);
+          end = [d.sb[0] - (dx / L) * h, d.sb[1] - (dy / L) * h];
+          ctx.lineTo(...end); ctx.stroke(); ctx.setLineDash([]);
+          const px = -dy / L, py = dx / L, w = h * 0.45;
+          ctx.beginPath(); ctx.moveTo(...d.sb); ctx.lineTo(end[0] + px * w, end[1] + py * w); ctx.lineTo(end[0] - px * w, end[1] - py * w); ctx.closePath(); ctx.fill();
+        } else { ctx.lineTo(...end); ctx.stroke(); ctx.setLineDash([]); }
+        if (it.label) overlay.push({ it: { str: it.label, color: it.color, size: 13, bold: true }, s: [d.sb[0] + 6, d.sb[1] - 6] });
+      } else if (it.kind === "point") {
+        const r = cam.ortho ? it.r : Math.max(2.5, Math.min(it.r * 2, (it.r * cam.dist) / d.d));
+        ctx.beginPath(); ctx.arc(d.s[0], d.s[1], hl ? r + 2 : r, 0, Math.PI * 2);
+        ctx.fillStyle = rgba(rgb(it.color)); ctx.fill(); ctx.strokeStyle = rgba(rgb("--bg")); ctx.lineWidth = 1.5; ctx.stroke();
+        if (it.label) overlay.push({ it: { str: it.label, color: "--text", size: 12 }, s: [d.s[0] + r + 4, d.s[1] - r - 2] });
+      }
+    }
+    for (const o of overlay) { // labels never hidden: readability beats occlusion
+      ctx.font = `${o.it.bold ? 600 : 400} ${o.it.size}px system-ui, sans-serif`;
+      ctx.fillStyle = rgba(rgb(o.it.color)); ctx.textBaseline = "middle"; ctx.fillText(o.it.str, o.s[0], o.s[1]);
+    }
+    S.lastDraw = draw;
+    if (S.onChange) S.onChange(cam);
+  }
+
+  // ---------- picking ----------
+  function pick(mx, my) {
+    let best = null, bestD = 10;
+    const dl = S.lastDraw || [];
+    for (let i = dl.length - 1; i >= 0; i--) { // nearest first
+      const d = dl[i], it = d.it; if (!it.id && !it.title) continue;
+      let dist = Infinity;
+      if (it.kind === "point") dist = Math.hypot(mx - d.s[0], my - d.s[1]) - it.r;
+      else if (it.kind === "line") {
+        const [ax, ay] = d.sa, [bx, by] = d.sb, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((mx - ax) * dx + (my - ay) * dy) / L2));
+        dist = Math.hypot(mx - (ax + t * dx), my - (ay + t * dy));
+      } else if (it.kind === "poly") {
+        ctx.beginPath(); d.ss.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+        // the path was built under the dpr transform; isPointInPath takes device pixels
+        // topmost poly under the cursor, unless a nearer line/point (drawn on top of it) is already within range
+        if (ctx.isPointInPath(mx * dpr, my * dpr)) return best || it;
+      }
+      if (dist < bestD) { bestD = dist; best = it; }
+    }
+    return best;
+  }
+
+  // ---------- interaction ----------
+  let drag = null;
+  canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", (e) => {
+    const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+      cam.yaw -= dx * 0.008; cam.pitch = Math.max(-1.56, Math.min(1.56, cam.pitch + dy * 0.008)); markView(null); render(); return;
+    }
+    const h = pick(mx, my);
+    if (h !== hover) { hover = h; render(); }
+    const tip = S.tipEl;
+    if (tip) { if (h && h.title) { tip.textContent = h.title; tip.style.display = "block"; tip.style.left = mx + 14 + "px"; tip.style.top = my + 10 + "px"; } else tip.style.display = "none"; }
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    if (drag && drag.moved < 5 && S.onPick) { const rect = canvas.getBoundingClientRect(); S.onPick(pick(e.clientX - rect.left, e.clientY - rect.top)); }
+    drag = null;
+  });
+  canvas.addEventListener("pointerleave", () => { hover = null; if (S.tipEl) S.tipEl.style.display = "none"; render(); });
+  canvas.addEventListener("wheel", (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+  canvas.addEventListener("keydown", (e) => {
+    const k = e.key, step = 0.12;
+    if (k === "ArrowLeft") cam.yaw += step; else if (k === "ArrowRight") cam.yaw -= step;
+    else if (k === "ArrowUp") cam.pitch = Math.min(1.56, cam.pitch + step); else if (k === "ArrowDown") cam.pitch = Math.max(-1.56, cam.pitch - step);
+    else if (k === "+" || k === "=") return zoom(0.85); else if (k === "-") return zoom(1.18);
+    else if (k === "0") return S.reset(); else return;
+    e.preventDefault(); markView(null); render();
+  });
+  function zoom(f) { cam.dist = Math.max(0.5, Math.min(500, cam.dist * f)); render(); }
+  function markView(name) { document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === name)); }
+  S.view = (name) => { markView(name); setView(name); };
+  S.reset = () => { cam.dist = home.dist; cam.target = home.target.slice(); S.view(home.view); };
+  S.setOrtho = (on) => { cam.ortho = on; render(); };
+  S.spin = (on) => {
+    if (on === spinning) return; // a second spin(true) must not start a second loop
+    spinning = on; let last = performance.now();
+    const tick = (t) => { if (!spinning) return; cam.yaw -= (t - last) * 0.0004; last = t; render(); requestAnimationFrame(tick); };
+    if (on) { markView(null); requestAnimationFrame(tick); }
+  };
+  S.render = render; S.project = project;
+  new ResizeObserver(() => { resize(); render(); }).observe(canvas);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+  setView(home.view); markView(home.view);
+  return S;
+}
+/* ===================== end of engine ===================== */
+
+/* ===== pure logic (no DOM): tested in node ===== */
+const MINUS = "−";
+const EPS = 1e-9;
+function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function norm(a) { return Math.hypot(a[0], a[1], a[2]); }
+function scale(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+function addv(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+function isZeroVec(v) { return norm(v) < EPS; }
+/** Angle between a and b in degrees, NaN if either is the zero vector. */
+function angleDeg(a, b) {
+  const na = norm(a), nb = norm(b);
+  if (na < EPS || nb < EPS) return NaN;
+  const c = Math.max(-1, Math.min(1, dot(a, b) / (na * nb)));
+  return (Math.acos(c) * 180) / Math.PI;
+}
+function parallelogramArea(a, b) { return norm(cross(a, b)); }
+/** Number for display: up to d decimals, unicode minus, no "-0". */
+function num(x, d = 2) {
+  const r = Math.abs(x) < EPS ? 0 : +x.toFixed(d);
+  return r < 0 ? MINUS + String(-r) : String(r === 0 ? 0 : r);
+}
+const par = (x) => (x < 0 ? "(" + num(x) + ")" : num(x));
+function fmtVec(v, d = 2) { return "(" + v.map((x) => num(x, d)).join(", ") + ")"; }
+/** sqrt(n) as text: integer when exact, else "√n ≈ x.xx". */
+function fmtSqrt(n) {
+  const r = Math.sqrt(n), ri = Math.round(r);
+  if (Math.abs(ri * ri - n) < EPS) return num(ri);
+  return "√" + num(n) + " ≈ " + num(r);
+}
+/** The 3×3 determinant written out with cofactors, as text lines. */
+function detExpansion(a, b) {
+  const rows = [["i", "j", "k"], a.map((x) => num(x)), b.map((x) => num(x))];
+  const w = [0, 1, 2].map((c) => Math.max(...rows.map((r) => r[c].length)));
+  const line = (r) => "| " + r.map((s, c) => s.padStart(w[c])).join("  ") + " |";
+  const m1 = a[1] * b[2] - a[2] * b[1], m2 = a[0] * b[2] - a[2] * b[0], m3 = a[0] * b[1] - a[1] * b[0];
+  return [
+    "      " + line(rows[0]),
+    "a×b = " + line(rows[1]),
+    "      " + line(rows[2]),
+    `= i·(${par(a[1])}·${par(b[2])} − ${par(a[2])}·${par(b[1])})`,
+    `− j·(${par(a[0])}·${par(b[2])} − ${par(a[2])}·${par(b[0])})`,
+    `+ k·(${par(a[0])}·${par(b[1])} − ${par(a[1])}·${par(b[0])})`,
+    `= i·${par(m1)} − j·${par(m2)} + k·${par(m3)}`,
+    `= ${fmtVec([m1, -m2, m3])}`,
+  ];
+}
+/** Explore panel text for a, b. */
+function readoutText(a, b) {
+  const c = cross(a, b), na = norm(a), nb = norm(b), nc = norm(c), th = angleDeg(a, b);
+  const L = [];
+  L.push(`a = ${fmtVec(a)}   |a| = ${num(na)}`);
+  L.push(`b = ${fmtVec(b)}   |b| = ${num(nb)}`, "");
+  L.push(...detExpansion(a, b), "");
+  L.push(`|a×b| = √(${c.map((x) => par(x) + "²").join(" + ")})`);
+  L.push(`      = ${fmtSqrt(c[0] * c[0] + c[1] * c[1] + c[2] * c[2])}`);
+  L.push(`área do paralelogramo = |a×b| = ${num(nc)}`, "");
+  L.push(`a·b = ${num(dot(a, b))}`);
+  if (Number.isNaN(th)) {
+    L.push("θ indefinido: " + (na < EPS ? "a" : "b") + " é o vetor nulo,", "logo a×b = 0.");
+  } else {
+    const s = Math.sin((th * Math.PI) / 180), lhs = na * nb * s;
+    L.push(`θ = arccos(a·b / (|a||b|)) = ${num(th)}°`);
+    L.push(`|a||b| sen θ = ${num(na)}·${num(nb)}·${num(s, 3)}`);
+    L.push(`             = ${num(lhs)}  ${Math.abs(lhs - nc) < 1e-6 * Math.max(1, nc) ? "✓ = |a×b|" : "≠ |a×b| (?)"}`);
+    if (nc < EPS) L.push("", `a ∥ b (θ = ${num(th)}°): sen θ = 0,`, "então a×b = (0, 0, 0), o vetor nulo.", "Não há seta nem paralelogramo.");
+  }
+  if (nc >= EPS) {
+    L.push("", `(a×b)·a = ${num(dot(c, a))}   (a×b)·b = ${num(dot(c, b))}`, "→ a×b é perpendicular a a e a b");
+  }
+  L.push(`b×a = ${fmtVec(cross(b, a))} = −(a×b)`);
+  return L.join("\n");
+}
+
+/* ---- parsing answers ---- */
+function cleanMinus(s) { return String(s).replace(/[−‒–—﹣－]/g, "-"); }
+/** "(x, y, z)", "x; y; z", "x y z", "[x,y,z]" -> [x, y, z] or null. */
+function parseVec(s) {
+  const t = cleanMinus(s).replace(/[()[\]{}⟨⟩<>]/g, " ").trim();
+  if (!t) return null;
+  const parts = t.split(/\s*[,;]\s*|\s+/).filter(Boolean);
+  if (parts.length !== 3) return null;
+  const v = parts.map(Number);
+  return v.every(Number.isFinite) ? v : null;
+}
+/** "5.39", "5,39", "√29", "sqrt(29)", "2√3", "2*sqrt(3)" -> {value, exact} or null. */
+function parseNum(s) {
+  const t = cleanMinus(s).toLowerCase().replace(/\s+/g, "").replace(/,/g, ".");
+  const m = /^(-?\d*\.?\d*)\*?(?:√|sqrt|raiz)\(?(\d+(?:\.\d+)?)\)?$/.exec(t);
+  if (m) {
+    const c = m[1] === "" ? 1 : m[1] === "-" ? -1 : Number(m[1]), r = Number(m[2]);
+    return Number.isFinite(c) && Number.isFinite(r) ? { value: c * Math.sqrt(r), exact: true } : null;
+  }
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(t)) return { value: Number(t), exact: false };
+  return null;
+}
+const sameVec = (u, v, tol = 1e-9) => u && v && u.every((x, i) => Math.abs(x - v[i]) <= tol);
+
+/* ---- unit vectors for "direction" exercises ---- */
+const UNITS = { "+i": [1, 0, 0], "-i": [-1, 0, 0], "+j": [0, 1, 0], "-j": [0, -1, 0], "+k": [0, 0, 1], "-k": [0, 0, -1] };
+function unitLabel(v) {
+  if (isZeroVec(v)) return "0";
+  return Object.keys(UNITS).find((k) => sameVec(UNITS[k], v)) || null;
+}
+const showUnit = (l) => (l === "0" ? "0" : l[0] === "-" ? MINUS + l[1] : l[1]);
+const showUnitP = (l) => (l[0] === "-" ? "(" + showUnit(l) + ")" : showUnit(l));
+const opposite = (l) => (l === "0" ? "0" : (l[0] === "-" ? "+" : "-") + l[1]);
+
+/* ---- exercise generator ----
+   mode: "calc" | "dir" | "area" | "mix". rng is injectable for tests.
+   calc: never zero unless ex.intended === "parallel"; otherwise a×b has >= 2 nonzero
+   components and a nonzero j component, so the classic mistakes are all distinguishable. */
+function makeExercise(mode, rng = Math.random) {
+  const ri = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
+  const rv = (lo, hi) => [ri(lo, hi), ri(lo, hi), ri(lo, hi)];
+  if (mode === "mix") mode = ["calc", "dir", "area"][ri(0, 2)];
+  if (mode === "calc") {
+    if (rng() < 0.1) { // intended: parallel vectors -> zero vector
+      let a; do { a = rv(-2, 2); } while (isZeroVec(a));
+      const k = [-2, -1, 2][ri(0, 2)], b = scale(a, k);
+      return { mode, a, b, c: cross(a, b), intended: "parallel" };
+    }
+    for (;;) {
+      const a = rv(-3, 3), b = rv(-3, 3), c = cross(a, b);
+      if (isZeroVec(a) || isZeroVec(b)) continue;
+      if (c.filter((x) => x !== 0).length < 2 || c[1] === 0) continue;
+      return { mode, a, b, c, intended: null };
+    }
+  }
+  if (mode === "dir") {
+    const keys = Object.keys(UNITS);
+    const la = keys[ri(0, 5)];
+    let lb;
+    if (rng() < 0.15) lb = rng() < 0.5 ? la : opposite(la); // intended: same axis -> 0
+    else do { lb = keys[ri(0, 5)]; } while (lb[1] === la[1]);
+    const a = UNITS[la], b = UNITS[lb], c = cross(a, b);
+    return { mode, a, b, c, la, lb, answer: unitLabel(c), intended: isZeroVec(c) ? "parallel" : null };
+  }
+  if (mode === "area") {
+    for (;;) {
+      const a = rv(-3, 3), b = rv(-3, 3), c = cross(a, b);
+      if (isZeroVec(c) || c.filter((x) => x !== 0).length < 2) continue;
+      return { mode, a, b, c, n2: dot(c, c), area: norm(c), intended: null };
+    }
+  }
+  throw new Error("modo desconhecido: " + mode);
+}
+function questionText(ex) {
+  if (ex.mode === "calc") return `Calcule a × b para a = ${fmtVec(ex.a)} e b = ${fmtVec(ex.b)}. Responda como (x, y, z).`;
+  if (ex.mode === "dir") return `Quanto vale ${showUnitP(ex.la)} × ${showUnitP(ex.lb)}? Escolha o resultado.`;
+  return `Qual é a área do paralelogramo formado por a = ${fmtVec(ex.a)} e b = ${fmtVec(ex.b)}? (2 casas decimais ou forma √n)`;
+}
+function answerText(ex) {
+  if (ex.mode === "calc") return fmtVec(ex.c);
+  if (ex.mode === "dir") return showUnit(ex.answer);
+  return fmtSqrt(ex.n2);
+}
+
+/* ---- mistake detectors (each returns true when the given answer matches that mistake) ---- */
+const jFlip = (c) => [c[0], -c[1], c[2]];
+const MISTAKES = {
+  calc: {
+    dot: (ex, g) => { const n = parseNum(g); return !!n && !parseVec(g) && Math.abs(n.value - dot(ex.a, ex.b)) < 1e-9; },
+    reversed: (ex, g) => !isZeroVec(ex.c) && sameVec(parseVec(g), scale(ex.c, -1)),
+    jflip: (ex, g) => ex.c[1] !== 0 && sameVec(parseVec(g), jFlip(ex.c)),
+    componentwise: (ex, g) => sameVec(parseVec(g), ex.a.map((x, i) => x * ex.b[i])) && !sameVec(ex.a.map((x, i) => x * ex.b[i]), ex.c),
+  },
+  dir: {
+    reversed: (ex, g) => ex.answer !== "0" && g === opposite(ex.answer),
+    notzero: (ex, g) => ex.answer === "0" && g !== "0",
+    falsezero: (ex, g) => ex.answer !== "0" && g === "0",
+    inplane: (ex, g) => g !== "0" && (g[1] === ex.la[1] || g[1] === ex.lb[1]),
+  },
+  area: {
+    squared: (ex, g) => { const n = parseNum(g); return !!n && Math.abs(n.value - ex.n2) < 0.01 && ex.n2 !== ex.area; },
+    triangle: (ex, g) => { const n = parseNum(g); return !!n && Math.abs(n.value - ex.area / 2) < 0.01; },
+    nosin: (ex, g) => { const n = parseNum(g); const v = norm(ex.a) * norm(ex.b); return !!n && Math.abs(n.value - v) < 0.01 && Math.abs(v - ex.area) > 0.01; },
+    dot: (ex, g) => { const n = parseNum(g); const d = dot(ex.a, ex.b); return !!n && Math.abs(n.value - d) < 0.01 && Math.abs(Math.abs(d) - ex.area) > 0.01; },
+  },
+};
+/** -> { ok, mistake: code|null, invalid: bool } */
+function checkAnswer(ex, given) {
+  const g = String(given).trim();
+  let ok = false, invalid = false;
+  if (ex.mode === "calc") { const v = parseVec(g); ok = sameVec(v, ex.c); invalid = !v; }
+  else if (ex.mode === "dir") ok = g === ex.answer;
+  else {
+    const n = parseNum(g); invalid = !n;
+    ok = !!n && (n.exact ? Math.abs(n.value - ex.area) < 1e-9 : Math.abs(n.value - ex.area) < 0.01);
+  }
+  if (ok) return { ok, mistake: null, invalid: false };
+  const found = Object.keys(MISTAKES[ex.mode]).find((k) => MISTAKES[ex.mode][k](ex, g));
+  return { ok: false, mistake: found || null, invalid: invalid && !found };
+}
+function mistakeMsg(ex, code) {
+  const M = {
+    "calc.dot": "Isso é o produto escalar a·b (um número). O produto vetorial dá um vetor de 3 componentes.",
+    "calc.reversed": "Você calculou b × a. A ordem importa: a × b = −(b × a). A linha de a vem antes da de b no determinante.",
+    "calc.jflip": "Quase! O sinal da componente j está trocado: no determinante ela entra com sinal menos, −(ax·bz − az·bx).",
+    "calc.componentwise": "Você multiplicou componente a componente. Cada componente de a × b mistura as outras duas coordenadas (cofatores 2×2).",
+    "dir.reversed": "Sentido oposto: isso seria " + (ex.lb ? showUnitP(ex.lb) + " × " + showUnitP(ex.la) : "b × a") + ". Trocar a ordem troca o sinal.",
+    "dir.notzero": "Os dois estão no mesmo eixo (paralelos): sen θ = 0, então o produto vetorial é 0.",
+    "dir.falsezero": "Só dá 0 quando os vetores são paralelos. Aqui eles são perpendiculares, então |a × b| = 1.",
+    "dir.inplane": "O resultado é perpendicular aos dois vetores, então não pode estar no eixo de nenhum deles.",
+    "area.squared": "Esse é |a × b|²: falta tirar a raiz quadrada.",
+    "area.triangle": "Essa é a área do triângulo (metade). O paralelogramo inteiro tem área |a × b|.",
+    "area.nosin": "Isso é |a||b|, faltou o fator sen θ (os vetores não são perpendiculares).",
+    "area.dot": "Isso é o produto escalar a·b. A área vem do produto vetorial: |a × b|.",
+  };
+  return M[ex.mode + "." + code] || "";
+}
+function hintsFor(ex) {
+  if (ex.mode === "dir") return [
+    "Ciclo i → j → k → i: seguindo o ciclo o resultado é +, contra o ciclo é −. Sinais nos fatores multiplicam o resultado.",
+    "Regra da mão direita: dedos apontam para o 1º vetor e se curvam para o 2º; o polegar dá o resultado. Mesmo eixo → 0.",
+  ];
+  const [a, b] = [ex.a, ex.b];
+  const h1 = ex.mode === "area"
+    ? "A área do paralelogramo é |a × b|. Primeiro calcule a × b com o determinante."
+    : "Monte o determinante: i j k na 1ª linha, a na 2ª, b na 3ª. Cada componente é um cofator 2×2.";
+  const h2 = ex.mode === "area"
+    ? `a × b = ${fmtVec(ex.c)}. Agora |a × b| = √(x² + y² + z²).`
+    : `Componente i: ${par(a[1])}·${par(b[2])} − ${par(a[2])}·${par(b[1])} = ${num(ex.c[0])}. Cuidado com o sinal do meio: j entra como −(ax·bz − az·bx).`;
+  return [h1, h2];
+}
+function explainText(ex) {
+  const L = detExpansion(ex.a, ex.b);
+  if (ex.mode === "dir") {
+    L.unshift(`${showUnitP(ex.la)} × ${showUnitP(ex.lb)}:`);
+    L.push(ex.answer === "0" ? "Mesmo eixo (paralelos): resultado 0." : `= ${showUnit(ex.answer)}  (ciclo i → j → k → i e regra da mão direita)`);
+  } else if (ex.mode === "area") {
+    L.push(`|a × b| = √(${ex.c.map((x) => par(x) + "²").join(" + ")}) = ${fmtSqrt(ex.n2)}`);
+  } else if (ex.intended === "parallel") {
+    L.push("b é múltiplo de a (paralelos), por isso o resultado é o vetor nulo.");
+  }
+  return L.join("\n");
+}
+/* ===== end pure logic ===== */
+
+/* ---------- this material: DOM + scene ---------- */
+const $ = (id) => document.getElementById(id);
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+const C_MAX = 6; // longest a×b arrow drawn; longer ones are shortened (values stay real)
+const state = { a: [3, 0, 0], b: [1, 2, 0], showBA: false };
+
+const scene = Scene3D($("cv"), { dist: 17, target: [0, 0, 1] });
+scene.tipEl = $("tip");
+scene.onPick = (it) => { $("msg").textContent = it ? (it.title || "") : note; };
+let note = "";
+
+/** Arrow from the origin, shaft split in pieces so the painter's sort works next to the parallelogram. */
+function vec(v, o) {
+  const P = (t) => scale(v, t);
+  for (let i = 0; i < 2; i++) scene.line(P(i / 4), P((i + 1) / 4), { color: o.color, width: 2.8, title: o.title, id: o.id });
+  scene.arrow(P(0.5), v, { color: o.color, width: 2.8, label: o.label, title: o.title, id: o.id });
+}
+function build() {
+  const { a, b } = state, c = cross(a, b), na = norm(a), nb = norm(b), nc = norm(c);
+  scene.clear().grid(5, 1).axes(5.5);
+  const O = [0, 0, 0];
+  if (nc >= EPS) {
+    scene.poly([O, a, addv(a, b), b], { fill: "--amber", alpha: 0.2, stroke: "--amber", shade: false, id: "par",
+      title: `paralelogramo de a e b · área = |a×b| = ${num(nc)}` });
+    scene.line(a, addv(a, b), { color: "--green", width: 1.2, dash: [4, 4], alpha: 0.7, title: "cópia de b deslocada (lado do paralelogramo)" });
+    scene.line(b, addv(a, b), { color: "--accent", width: 1.2, dash: [4, 4], alpha: 0.7, title: "cópia de a deslocada (lado do paralelogramo)" });
+  }
+  if (na >= EPS) vec(a, { color: "--accent", label: "a", id: "a", title: `a = ${fmtVec(a)} · |a| = ${num(na)}` });
+  else scene.point(O, { color: "--accent", r: 5, label: "a = 0", id: "a", title: "a = (0, 0, 0): vetor nulo" });
+  if (nb >= EPS) vec(b, { color: "--green", label: "b", id: "b", title: `b = ${fmtVec(b)} · |b| = ${num(nb)}` });
+  else scene.point(O, { color: "--green", r: 4, label: na >= EPS ? "b = 0" : undefined, id: "b", title: "b = (0, 0, 0): vetor nulo" });
+
+  if (nc >= EPS) {
+    const k = nc > C_MAX ? C_MAX / nc : 1, cd = scale(c, k), ch = scale(c, 1 / nc);
+    const short = k < 1 ? ` (seta encurtada ×${num(k)})` : "";
+    vec(cd, { color: "--amber", label: "a×b", id: "c", title: `a×b = ${fmtVec(c)} · |a×b| = ${num(nc)}${short}` });
+    if (state.showBA) vec(scale(cd, -1), { color: "--violet", label: "b×a", id: "ba", title: `b×a = ${fmtVec(scale(c, -1))} = −(a×b)${short}` });
+    // right-angle markers: a×b ⟂ a and a×b ⟂ b
+    for (const [v, nv, nm] of [[a, na, "a"], [b, nb, "b"]]) {
+      const s = Math.min(0.55, 0.3 * Math.min(nv, norm(cd))), vh = scale(v, 1 / nv);
+      const p1 = scale(vh, s), p2 = addv(p1, scale(ch, s)), p3 = scale(ch, s);
+      const t = `ângulo reto: (a×b)·${nm} = ${num(dot(c, v))}, então a×b ⟂ ${nm}`;
+      scene.line(p1, p2, { color: "--text2", width: 1.5, title: t });
+      scene.line(p2, p3, { color: "--text2", width: 1.5, title: t });
+    }
+    // rotation arc from a to b (right-hand rule)
+    const th = (angleDeg(a, b) * Math.PI) / 180, ah = scale(a, 1 / na);
+    const w = (() => { const p = addv(b, scale(ah, -dot(b, ah))); return scale(p, 1 / norm(p)); })();
+    const r = Math.min(1.2, 0.4 * Math.min(na, nb)), m = 18;
+    const P = (t) => scale(addv(scale(ah, Math.cos(t * th)), scale(w, Math.sin(t * th))), r);
+    const ta = `giro de a para b (θ = ${num(angleDeg(a, b))}°): curve os dedos da mão direita assim; o polegar aponta para a×b`;
+    for (let i = 0; i < m - 4; i++) scene.line(P(i / m), P((i + 1) / m), { color: "--text2", width: 1.4, dash: [3, 3], title: ta });
+    scene.arrow(P((m - 4) / m), P(1), { color: "--text2", width: 1.4, title: ta });
+  }
+  scene.render();
+}
+function readVec(p) {
+  return ["x", "y", "z"].map((k) => {
+    const v = parseFloat(cleanMinus($(p + k).value).replace(",", "."));
+    return Number.isFinite(v) ? Math.max(-4, Math.min(4, v)) : 0;
+  });
+}
+function writeVec(p, v) { ["x", "y", "z"].forEach((k, i) => ($(p + k).value = v[i])); }
+function update() {
+  state.a = readVec("a"); state.b = readVec("b"); state.showBA = $("showBA").checked;
+  const c = cross(state.a, state.b), nc = norm(c);
+  $("readout").textContent = readoutText(state.a, state.b);
+  if (isZeroVec(state.a) || isZeroVec(state.b)) note = "Um dos vetores é nulo: a × b = 0 e não há paralelogramo.";
+  else if (nc < EPS) note = "a e b são paralelos: a × b = (0, 0, 0). Não há direção perpendicular única, então nada é desenhado.";
+  else if (nc > C_MAX) note = `|a×b| = ${num(nc)}: a seta a×b foi encurtada para caber (×${num(C_MAX / nc)}); os valores no painel são os reais.`;
+  else note = "Passe o mouse sobre os objetos para ver os valores. Gire a cena: a×b sempre sai do plano do paralelogramo.";
+  $("msg").textContent = note;
+  build();
+}
+const PRESETS = {
+  ij: [[1, 0, 0], [0, 1, 0]],
+  ji: [[0, 1, 0], [1, 0, 0]],
+  par: [[1, 2, 1], [2, 4, 2]],
+  30: [[-3, 3, 0], [-2, 1, 1]], // cos θ = 9 / (√18·√6) = √3/2 → θ = 30° exatamente; a×b = (3, 3, 3) fica visível na vista 3D
+};
+/** Zoom to fit the vectors (only when a preset or a solution is loaded, not while typing). */
+function fitView() {
+  const L = Math.max(norm(state.a), norm(state.b), Math.min(C_MAX, norm(cross(state.a, state.b))));
+  scene.cam.dist = Math.max(9, Math.min(17, 3.2 * L + 5));
+  scene.render();
+}
+function loadVectors(a, b) { writeVec("a", a); writeVec("b", b); update(); fitView(); }
+
+/* ---------- tabs ---------- */
+function selectTab(name) {
+  document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", x.dataset.tab === name));
+  document.querySelectorAll("main > section").forEach((s) => (s.hidden = s.id !== "tab-" + name));
+  if (name === "explore") scene.render();
+}
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => selectTab(b.dataset.tab)));
+
+/* ---------- legend + explore controls ---------- */
+$("legend").innerHTML = [
+  ["--accent", "a"], ["--green", "b"], ["--amber", "a × b"], ["--violet", "b × a (opcional)"],
+  ["--amber", "paralelogramo (área = |a × b|)", true], ["--text2", "ângulo reto / giro de a para b"],
+  ["--axisX", "eixo x"], ["--axisY", "eixo y"], ["--axisZ", "eixo z"],
+].map(([c, t, f]) => `<span><i class="${f ? "fill" : ""}" style="background:var(${c})"></i>${t}</span>`).join("");
+document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => scene.view(b.dataset.view)));
+$("spin").onclick = (e) => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", on); scene.spin(on); };
+$("proj").onclick = (e) => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", on); scene.setOrtho(on); };
+document.querySelectorAll("aside input").forEach((i) => i.addEventListener("input", update));
+document.querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => { $("solCard").hidden = true; loadVectors(...PRESETS[b.dataset.preset]); }));
+$("backToPractice").onclick = () => selectTab("practice");
+
+/* ---------- PRACTICE ---------- */
+let cur = null, hintsUsed = 0;
+const score = { right: 0, total: 0 };
+function newExercise() {
+  cur = makeExercise($("mode").value); hintsUsed = 0; cur.done = false;
+  $("q").textContent = questionText(cur);
+  $("textRow").hidden = cur.mode === "dir"; $("dirRow").hidden = cur.mode !== "dir";
+  $("ans").value = ""; $("fb").hidden = true;
+  if (cur.mode !== "dir") $("ans").focus();
+}
+function feedback(kind, html) { const fb = $("fb"); fb.className = "fb " + kind; fb.innerHTML = html; fb.hidden = false; }
+function check(given) {
+  if (!String(given).trim()) return;
+  const r = checkAnswer(cur, given);
+  if (r.invalid) return feedback("no", cur.mode === "calc" ? "Não entendi: escreva 3 números, como (1, −2, 3)." : "Não entendi: escreva um número (ex.: 5,39) ou √n.");
+  if (!cur.done) { score.total++; if (r.ok) { score.right++; cur.done = true; } }
+  feedback(r.ok ? "ok" : "no", r.ok ? "Certo! " + esc(answerText(cur)) + "<pre>" + esc(explainText(cur)) + "</pre>"
+    : (r.mistake ? esc(mistakeMsg(cur, r.mistake)) : "Ainda não.") + " Tente de novo ou peça uma dica.");
+  $("score").textContent = `Acertos: ${score.right} / ${score.total}`;
+}
+$("check").onclick = () => check($("ans").value);
+$("ans").onkeydown = (e) => { if (e.key === "Enter") check($("ans").value); };
+document.querySelectorAll("[data-dir]").forEach((b) => (b.onclick = () => check(b.dataset.dir)));
+$("hint").onclick = () => { const h = hintsFor(cur); feedback("hint", "Dica " + (Math.min(hintsUsed, h.length - 1) + 1) + ": " + esc(h[Math.min(hintsUsed++, h.length - 1)])); };
+$("show").onclick = () => {
+  const html = "Resposta: <code>" + esc(answerText(cur)) + "</code><pre>" + esc(explainText(cur)) + "</pre>";
+  feedback("hint", html);
+  $("solText").innerHTML = "<p class=\"q\" style=\"font-weight:400\">" + esc(questionText(cur)) + "</p>" + html;
+  $("solCard").hidden = false;
+  $("showBA").checked = false;
+  loadVectors(cur.a, cur.b);
+  selectTab("explore");
+};
+$("new").onclick = newExercise;
+$("mode").onchange = newExercise;
+
+update();
+newExercise();
+</script>
+</body>
+</html>

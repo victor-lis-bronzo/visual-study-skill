@@ -68,6 +68,19 @@ See [exercises.md](exercises.md) for the rules. Shape in short: generated questi
 
 **Shape**: dense, sectioned, with small diagrams; `@media print` styles (white background, no buttons, page breaks between sections); a "self-test" section with collapsible answers (`<details>`).
 
+## 3d: a scene you can rotate
+
+**When**: rarely. Only when the concept is truly three-dimensional and passes the gate in [3d.md](3d.md): vectors and planes in space, surfaces z = f(x, y), rotations and 3D transforms, molecular geometry, fields. Most "spatial" ideas (trees, graphs, schemas, networks) are `map`s in 2D.
+
+**Shape**: the inline `Scene3D` canvas from [../assets/base-3d.html](../assets/base-3d.html), with the 3D/Frente/Topo/Lado view buttons; a side panel with parameters (sliders, inputs, presets) and a readout of the computed values; hover for values, click to select.
+
+**Must have**: a readable starting angle; the flat views compared with the 3D view in the narration; every number shown computed by code; a legend for every color.
+
+Examples:
+- Cross product: a, b and a × b as arrows, the parallelogram whose area is |a × b|, presets i × j = k and j × i = −k.
+- Linear system with 3 unknowns: three translucent planes and their intersection point (or line, or nothing), with the equations editable.
+- Gradient descent on z = f(x, y): the surface, the path of the iterates, and the learning rate as a slider.
+
 ## Offers
 
 Good offers name the thing and what the user **does** in it. Two or three at most, the exercise always among them once a concept was explained.

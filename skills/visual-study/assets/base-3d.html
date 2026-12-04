@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<!--
+  visual-study 3D skeleton. Copy it, rename it, then:
+  1. set lang, <title>, <h1>, the one-line rule in .sub, and the canvas aria-label;
+  2. write build(state) with the scene for the concept, and the controls that change state;
+  3. replace every [[...]] placeholder. No [[ may remain in the final file.
+  The engine (Scene3D) is inline, ~250 lines, no dependencies. Read references/3d.md before using it.
+  Convention: right-handed axes, z points UP (math/physics). Units are whatever the concept uses.
+  Need a "Praticar" tab? Copy the tabs + PRACTICE section and script from base.html.
+-->
+<html lang="[[pt-BR]]">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[[Title of the material]]</title>
+<style>
+:root{
+  --bg:#ffffff; --surface:#f6f5f1; --text:#1f1f1d; --text2:#5f5e5a; --muted:#888780; --line:#d6d4cc; --lineStrong:#b4b2a9;
+  --accent:#2f6fb5; --amber:#ba7517; --green:#3b6d11; --red:#b23b3b; --violet:#6b46c1;
+  --axisX:#c0392b; --axisY:#2e8b3a; --axisZ:#2f6fb5; --grid:#e3e1d9;
+  --radius:8px; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1c1c1a; --surface:#262624; --text:#e8e6dc; --text2:#b4b2a9; --muted:#8a887f; --line:#3a3a37; --lineStrong:#5f5e5a;
+  --accent:#6aa7e8; --amber:#ef9f27; --green:#97c459; --red:#f08a8a; --violet:#b69cf0;
+  --axisX:#f07b6b; --axisY:#7fcf7a; --axisZ:#7ab3f0; --grid:#33332f;
+}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 48px;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto}
+h1{font-size:21px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--text2);margin:0 0 16px}
+code,.mono{font-family:var(--mono);font-size:.92em}
+.layout{display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:start}
+@media (max-width:760px){.layout{grid-template-columns:1fr}}
+.stage{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+canvas{display:block;width:100%;height:460px;touch-action:none;cursor:grab;outline:none}
+canvas:active{cursor:grabbing} canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.views{position:absolute;top:8px;left:8px;display:flex;gap:4px;flex-wrap:wrap}
+.views button{padding:4px 9px;font-size:12px;background:var(--bg)}
+.views button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--lineStrong);border-radius:6px;padding:4px 8px;font-size:12px;font-family:var(--mono);white-space:nowrap;display:none}
+.hint{position:absolute;bottom:6px;right:10px;font-size:11px;color:var(--muted)}
+.panel{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.card h2{font-size:14px;margin:0 0 8px}
+label{display:block;font-size:13px;color:var(--text2);margin:6px 0 2px}
+input[type=range]{width:100%}
+button{background:transparent;color:var(--text);border:1px solid var(--lineStrong);border-radius:var(--radius);padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+button:hover{background:var(--surface)}
+input[type=number],input[type=text]{background:transparent;color:var(--text);border:1px solid var(--lineStrong);border-radius:var(--radius);padding:5px 8px;font:inherit;font-size:14px;width:100%}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--text2);margin:8px 0}
+.legend i{width:14px;height:3px;display:inline-block;vertical-align:middle;margin-right:6px;border-radius:2px}
+.msg{margin:10px 0 0}
+.readout{font-family:var(--mono);font-size:13px;white-space:pre-wrap}
+footer{margin-top:28px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>[[Title of the material]]</h1>
+<p class="sub">[[The idea in one or two plain sentences, and why it needs 3D.]]</p>
+
+<div class="layout">
+  <div>
+    <div class="stage">
+      <canvas id="cv" tabindex="0" role="img" aria-label="[[what the 3D scene shows, in one sentence]]"></canvas>
+      <div class="views" role="group" aria-label="[[Vistas]]">
+        <button data-view="iso" aria-pressed="true">3D</button>
+        <button data-view="front">[[Frente]]</button>
+        <button data-view="top">[[Topo]]</button>
+        <button data-view="side">[[Lado]]</button>
+        <button id="spin" aria-pressed="false">⟳ [[girar]]</button>
+        <button id="proj" aria-pressed="false">[[ortográfica]]</button>
+      </div>
+      <div class="tip" id="tip"></div>
+      <div class="hint">[[arraste para girar · roda para zoom · clique num objeto]]</div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+  </div>
+
+  <aside class="panel">
+    <div class="card">
+      <h2>[[Parâmetros]]</h2>
+      <!-- [[controls that change `state`; call update() on input]] -->
+      <label for="p1">[[parameter]] <span class="mono" id="p1v"></span></label>
+      <input type="range" id="p1" min="-3" max="3" step="0.5" value="1">
+    </div>
+    <div class="card">
+      <h2>[[Valores]]</h2>
+      <div class="readout" id="readout"></div>
+    </div>
+  </aside>
+</div>
+
+<footer>[[What this simplifies, if anything.]] · [[Eixos: x vermelho, y verde, z azul (para cima)]] · [[setas giram, + − zoom, 0 volta à vista inicial]]</footer>
+</main>
+
+<script>
+"use strict";
+/* ======================= Scene3D: tiny inline 3D engine =======================
+   Canvas 2D + painter's algorithm. Orbit camera around a target, z up.
+   Items: point, line, arrow, poly, surface (quads), grid, axes, text.
+   Every item may carry {id, title}: hover shows title, click calls scene.onPick(item).
+   Don't edit the engine for one material; build the scene with its API. */
+function Scene3D(canvas, opts = {}) {
+  const ctx = canvas.getContext("2d");
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim();
+  const V = {
+    sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+    mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k],
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    len: (a) => Math.hypot(a[0], a[1], a[2]),
+    norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+  };
+  const VIEWS = { iso: [-55, 24], front: [-90, 0], top: [-90, 89.5], side: [0, 0] };
+  const home = { target: opts.target || [0, 0, 0], dist: opts.dist || 10, view: opts.view || "iso" };
+  const cam = { yaw: 0, pitch: 0, dist: home.dist, target: home.target.slice(), ortho: false, fov: 45 };
+  let items = [], basis = null, W = 0, H = 0, dpr = 1, spinning = false, hover = null;
+  const S = { V, cam, items: () => items, onPick: null, onChange: null };
+
+  function setView(name) { const [y, p] = VIEWS[name]; cam.yaw = y * Math.PI / 180; cam.pitch = p * Math.PI / 180; render(); }
+  function camBasis() {
+    const cp = Math.cos(cam.pitch);
+    const eye = V.add(cam.target, V.mul([cp * Math.cos(cam.yaw), cp * Math.sin(cam.yaw), Math.sin(cam.pitch)], cam.dist));
+    const f = V.norm(V.sub(cam.target, eye)), r = V.norm(V.cross(f, [0, 0, 1])), u = V.cross(r, f);
+    const scale = (H * 0.92) / (2 * Math.tan((cam.fov * Math.PI) / 360));
+    return { eye, f, r, u, scale };
+  }
+  function toCam(p) { const v = V.sub(p, basis.eye); return [V.dot(v, basis.r), V.dot(v, basis.u), V.dot(v, basis.f)]; }
+  function toScreen(c) {
+    const k = cam.ortho ? basis.scale / cam.dist : basis.scale / c[2];
+    return [W / 2 + c[0] * k, H / 2 - c[1] * k];
+  }
+  /** World point -> [sx, sy, depth] or null when behind the camera. */
+  function project(p) { const c = toCam(p); if (!cam.ortho && c[2] < 0.05) return null; return [...toScreen(c), c[2]]; }
+
+  // ---------- color helpers ----------
+  function rgb(col) {
+    if (col.startsWith("--")) col = css(col.slice(2));
+    const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(col.trim());
+    return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [128, 128, 128];
+  }
+  const rgba = (c, a = 1, k = 1) => `rgba(${c.map((x) => Math.round(Math.min(255, x * k))).join(",")},${a})`;
+  function lerpColor(a, b, t) { const A = rgb(a), B = rgb(b); return "#" + A.map((x, i) => Math.round(x + (B[i] - x) * t).toString(16).padStart(2, "0")).join(""); }
+  S.lerpColor = lerpColor;
+
+  // ---------- scene building ----------
+  const add = (it) => (items.push(it), it);
+  S.clear = () => { items = []; return S; };
+  S.point = (p, o = {}) => add({ kind: "point", p, color: o.color || "--accent", r: o.r || 5, label: o.label, id: o.id, title: o.title });
+  S.line = (a, b, o = {}) => add({ kind: "line", a, b, color: o.color || "--text2", width: o.width || 2, dash: o.dash, alpha: o.alpha ?? 1, id: o.id, title: o.title, label: o.label });
+  S.arrow = (a, b, o = {}) => add({ kind: "line", a, b, arrow: true, color: o.color || "--accent", width: o.width || 2.5, dash: o.dash, alpha: o.alpha ?? 1, id: o.id, title: o.title, label: o.label });
+  S.poly = (pts, o = {}) => add({ kind: "poly", pts, fill: o.fill || "--accent", alpha: o.alpha ?? 0.35, stroke: o.stroke, shade: o.shade ?? true, id: o.id, title: o.title });
+  S.text = (p, str, o = {}) => add({ kind: "text", p, str, color: o.color || "--text", size: o.size || 13, bold: o.bold });
+  /** Lines are split into n pieces so the painter's sort handles crossings better. */
+  S.longLine = (a, b, o = {}, n = 8) => { for (let i = 0; i < n; i++) S.line(V.add(a, V.mul(V.sub(b, a), i / n)), V.add(a, V.mul(V.sub(b, a), (i + 1) / n)), { ...o, label: i === n - 1 ? o.label : undefined }); return S; };
+  S.grid = (size = 5, step = 1, o = {}) => {
+    for (let x = -size; x <= size + 1e-9; x += step) S.longLine([x, -size, 0], [x, size, 0], { color: o.color || "--grid", width: 1 }, 4);
+    for (let y = -size; y <= size + 1e-9; y += step) S.longLine([-size, y, 0], [size, y, 0], { color: o.color || "--grid", width: 1 }, 4);
+    return S;
+  };
+  S.axes = (len = 5, o = {}) => {
+    const names = o.labels || ["x", "y", "z"], cols = ["--axisX", "--axisY", "--axisZ"];
+    [[len, 0, 0], [0, len, 0], [0, 0, len]].forEach((e, i) => S.arrow([0, 0, 0], e, { color: cols[i], width: 2, label: names[i] }));
+    return S;
+  };
+  /** z = f(x, y) as n×n shaded quads, colored from colorLow to colorHigh by height. */
+  S.surface = (f, xr, yr, n = 24, o = {}) => {
+    const pts = [], zs = [];
+    for (let i = 0; i <= n; i++) { pts[i] = []; for (let j = 0; j <= n; j++) {
+      const x = xr[0] + ((xr[1] - xr[0]) * i) / n, y = yr[0] + ((yr[1] - yr[0]) * j) / n, z = f(x, y);
+      pts[i][j] = [x, y, z]; if (Number.isFinite(z)) zs.push(z);
+    } }
+    const lo = o.zMin ?? Math.min(...zs), hi = o.zMax ?? Math.max(...zs), span = hi - lo || 1;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const q = [pts[i][j], pts[i + 1][j], pts[i + 1][j + 1], pts[i][j + 1]];
+      if (q.some((p) => !Number.isFinite(p[2]))) continue;
+      const zm = (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4;
+      S.poly(q, { fill: lerpColor(o.colorLow || "--accent", o.colorHigh || "--amber", (zm - lo) / span), alpha: o.alpha ?? 0.85, stroke: o.wire === false ? undefined : (o.stroke || "--line") });
+    }
+    return S;
+  };
+
+  // ---------- rendering ----------
+  function resize() {
+    dpr = window.devicePixelRatio || 1; W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  }
+  function clipNear(a, b) { // camera-space segment clipped to z >= near
+    const n = 0.05; if (cam.ortho || (a[2] >= n && b[2] >= n)) return [a, b];
+    if (a[2] < n && b[2] < n) return null;
+    const t = (n - a[2]) / (b[2] - a[2]), m = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, n];
+    return a[2] < n ? [m, b] : [a, m];
+  }
+  function render() {
+    if (!W) resize();
+    basis = camBasis();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const draw = [], overlay = [];
+    for (const it of items) {
+      if (it.kind === "point") { const s = project(it.p); if (s) draw.push({ it, d: s[2], s }); }
+      else if (it.kind === "line") {
+        const seg = clipNear(toCam(it.a), toCam(it.b)); if (!seg) continue;
+        const sa = toScreen(seg[0]), sb = toScreen(seg[1]);
+        draw.push({ it, d: (seg[0][2] + seg[1][2]) / 2, sa, sb, cb: seg[1] });
+      } else if (it.kind === "poly") {
+        const cs = it.pts.map(toCam); if (!cam.ortho && cs.some((c) => c[2] < 0.05)) continue;
+        const n = V.norm(V.cross(V.sub(it.pts[1], it.pts[0]), V.sub(it.pts[2], it.pts[0])));
+        draw.push({ it, d: cs.reduce((s, c) => s + c[2], 0) / cs.length, ss: cs.map(toScreen), light: 0.62 + 0.38 * Math.abs(V.dot(n, basis.f)) });
+      } else if (it.kind === "text") { const s = project(it.p); if (s) overlay.push({ it, s }); }
+    }
+    draw.sort((x, y) => y.d - x.d); // far first
+    for (const d of draw) {
+      const it = d.it, hl = hover && hover === it;
+      if (it.kind === "poly") {
+        ctx.beginPath(); d.ss.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+        ctx.fillStyle = rgba(rgb(it.fill), hl ? Math.min(1, it.alpha + 0.25) : it.alpha, it.shade ? d.light : 1); ctx.fill();
+        if (it.stroke || hl) { ctx.strokeStyle = rgba(rgb(hl ? "--text" : it.stroke), hl ? 1 : 0.7); ctx.lineWidth = hl ? 2 : 0.6; ctx.stroke(); }
+      } else if (it.kind === "line") {
+        const col = rgba(rgb(it.color), it.alpha);
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = hl ? it.width + 1.5 : it.width;
+        ctx.setLineDash(it.dash || []); ctx.beginPath(); ctx.moveTo(...d.sa);
+        let end = d.sb;
+        if (it.arrow) { // stop the shaft at the head's base
+          const dx = d.sb[0] - d.sa[0], dy = d.sb[1] - d.sa[1], L = Math.hypot(dx, dy) || 1, h = Math.min(12, L * 0.4);
+          end = [d.sb[0] - (dx / L) * h, d.sb[1] - (dy / L) * h];
+          ctx.lineTo(...end); ctx.stroke(); ctx.setLineDash([]);
+          const px = -dy / L, py = dx / L, w = h * 0.45;
+          ctx.beginPath(); ctx.moveTo(...d.sb); ctx.lineTo(end[0] + px * w, end[1] + py * w); ctx.lineTo(end[0] - px * w, end[1] - py * w); ctx.closePath(); ctx.fill();
+        } else { ctx.lineTo(...end); ctx.stroke(); ctx.setLineDash([]); }
+        if (it.label) overlay.push({ it: { str: it.label, color: it.color, size: 13, bold: true }, s: [d.sb[0] + 6, d.sb[1] - 6] });
+      } else if (it.kind === "point") {
+        const r = cam.ortho ? it.r : Math.max(2.5, Math.min(it.r * 2, (it.r * cam.dist) / d.d));
+        ctx.beginPath(); ctx.arc(d.s[0], d.s[1], hl ? r + 2 : r, 0, Math.PI * 2);
+        ctx.fillStyle = rgba(rgb(it.color)); ctx.fill(); ctx.strokeStyle = rgba(rgb("--bg")); ctx.lineWidth = 1.5; ctx.stroke();
+        if (it.label) overlay.push({ it: { str: it.label, color: "--text", size: 12 }, s: [d.s[0] + r + 4, d.s[1] - r - 2] });
+      }
+    }
+    for (const o of overlay) { // labels never hidden: readability beats occlusion
+      ctx.font = `${o.it.bold ? 600 : 400} ${o.it.size}px system-ui, sans-serif`;
+      ctx.fillStyle = rgba(rgb(o.it.color)); ctx.textBaseline = "middle"; ctx.fillText(o.it.str, o.s[0], o.s[1]);
+    }
+    S.lastDraw = draw;
+    if (S.onChange) S.onChange(cam);
+  }
+
+  // ---------- picking ----------
+  function pick(mx, my) {
+    let best = null, bestD = 10;
+    const dl = S.lastDraw || [];
+    for (let i = dl.length - 1; i >= 0; i--) { // nearest first
+      const d = dl[i], it = d.it; if (!it.id && !it.title) continue;
+      let dist = Infinity;
+      if (it.kind === "point") dist = Math.hypot(mx - d.s[0], my - d.s[1]) - it.r;
+      else if (it.kind === "line") {
+        const [ax, ay] = d.sa, [bx, by] = d.sb, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((mx - ax) * dx + (my - ay) * dy) / L2));
+        dist = Math.hypot(mx - (ax + t * dx), my - (ay + t * dy));
+      } else if (it.kind === "poly") {
+        ctx.beginPath(); d.ss.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+        // the path was built under the dpr transform; isPointInPath takes device pixels
+        // topmost poly under the cursor, unless a nearer line/point (drawn on top of it) is already within range
+        if (ctx.isPointInPath(mx * dpr, my * dpr)) return best || it;
+      }
+      if (dist < bestD) { bestD = dist; best = it; }
+    }
+    return best;
+  }
+
+  // ---------- interaction ----------
+  let drag = null;
+  canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", (e) => {
+    const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+      cam.yaw -= dx * 0.008; cam.pitch = Math.max(-1.56, Math.min(1.56, cam.pitch + dy * 0.008)); markView(null); render(); return;
+    }
+    const h = pick(mx, my);
+    if (h !== hover) { hover = h; render(); }
+    const tip = S.tipEl;
+    if (tip) { if (h && h.title) { tip.textContent = h.title; tip.style.display = "block"; tip.style.left = mx + 14 + "px"; tip.style.top = my + 10 + "px"; } else tip.style.display = "none"; }
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    if (drag && drag.moved < 5 && S.onPick) { const rect = canvas.getBoundingClientRect(); S.onPick(pick(e.clientX - rect.left, e.clientY - rect.top)); }
+    drag = null;
+  });
+  canvas.addEventListener("pointerleave", () => { hover = null; if (S.tipEl) S.tipEl.style.display = "none"; render(); });
+  canvas.addEventListener("wheel", (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+  canvas.addEventListener("keydown", (e) => {
+    const k = e.key, step = 0.12;
+    if (k === "ArrowLeft") cam.yaw += step; else if (k === "ArrowRight") cam.yaw -= step;
+    else if (k === "ArrowUp") cam.pitch = Math.min(1.56, cam.pitch + step); else if (k === "ArrowDown") cam.pitch = Math.max(-1.56, cam.pitch - step);
+    else if (k === "+" || k === "=") return zoom(0.85); else if (k === "-") return zoom(1.18);
+    else if (k === "0") return S.reset(); else return;
+    e.preventDefault(); markView(null); render();
+  });
+  function zoom(f) { cam.dist = Math.max(0.5, Math.min(500, cam.dist * f)); render(); }
+  function markView(name) { document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === name)); }
+  S.view = (name) => { markView(name); setView(name); };
+  S.reset = () => { cam.dist = home.dist; cam.target = home.target.slice(); S.view(home.view); };
+  S.setOrtho = (on) => { cam.ortho = on; render(); };
+  S.spin = (on) => {
+    if (on === spinning) return; // a second spin(true) must not start a second loop
+    spinning = on; let last = performance.now();
+    const tick = (t) => { if (!spinning) return; cam.yaw -= (t - last) * 0.0004; last = t; render(); requestAnimationFrame(tick); };
+    if (on) { markView(null); requestAnimationFrame(tick); }
+  };
+  S.render = render; S.project = project;
+  new ResizeObserver(() => { resize(); render(); }).observe(canvas);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+  setView(home.view); markView(home.view);
+  return S;
+}
+/* ===================== end of engine ===================== */
+
+/* ---------- this material ----------
+   Keep the logic (state -> numbers) in plain functions with no DOM, so it can be tested in node. */
+const $ = (id) => document.getElementById(id);
+const fmt = (x) => (Math.abs(x) < 1e-9 ? 0 : +x.toFixed(2)).toString();
+
+const state = { p1: 1 }; // [[the concept's parameters]]
+
+const scene = Scene3D($("cv"), { dist: 14, target: [0, 0, 1] });
+scene.tipEl = $("tip");
+scene.onPick = (it) => { $("msg").textContent = it ? (it.title || "") : ""; };
+
+function build() {
+  scene.clear().grid(5, 1).axes(5.5);
+  // [[draw the concept from state: scene.point / line / arrow / poly / surface / text]]
+  scene.point([state.p1, state.p1, state.p1], { color: "--amber", r: 6, label: "P", id: "P", title: `P = (${fmt(state.p1)}, ${fmt(state.p1)}, ${fmt(state.p1)})` });
+  scene.render();
+}
+function update() {
+  state.p1 = +$("p1").value; $("p1v").textContent = fmt(state.p1);
+  $("readout").textContent = `[[readout of the computed values]]`;
+  build();
+}
+
+$("legend").innerHTML = [["--axisX", "x"], ["--axisY", "y"], ["--axisZ", "z"]] // [[one entry per color in the scene]]
+  .map(([c, t]) => `<span><i style="background:var(${c})"></i>${t}</span>`).join("");
+document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => scene.view(b.dataset.view)));
+$("spin").onclick = (e) => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", on); scene.spin(on); };
+$("proj").onclick = (e) => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", on); scene.setOrtho(on); };
+document.querySelectorAll("aside input").forEach((i) => i.addEventListener("input", update));
+update();
+</script>
+</body>
+</html>
